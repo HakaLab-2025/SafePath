@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "HakaPaths",
+  "version": "1.2",
+  "description": "Permite Generar Xpaths Especificos",
+  "author": "Felipe Farías - felipe.farias@hakalab.com",
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "background.html",
+    "default_icon": {
+      "16": "icono.png",
+      "48": "icono.png",
+      "128": "icono.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_script.js"]
+    }
+  ],
+  "icons": {
+    "16": "icono.png",
+    "48": "icono.png",
+    "128": "icono.png"
+  }
+}
