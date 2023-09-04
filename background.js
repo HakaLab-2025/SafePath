@@ -26,19 +26,91 @@ chrome.contextMenus.onClicked.addListener(function (info, tab)
         }
 
         createNewWindow();
+        obtenerOConfigurarLenguaje();
+        obtenerOConfigurarFile();
+        obtenerOConfigurarMaxHis();
     });
 
-    function createNewWindow() {
+    function createNewWindow() 
+    {
         chrome.windows.create({
             url: chrome.runtime.getURL("background.html"),
             type: "popup",
             width: 850,
-            height: 415,
+            height: 420,
             focused: true,
         }, function (window) {
             creaXpath(window);
         });
+
     }
+
+
+    async function obtenerOConfigurarLenguaje() 
+    {
+        try {
+            const result = await new Promise((resolve) => {
+                chrome.storage.local.get("lenguajeSelect", (result) => {
+                    resolve(result);
+                });
+            });
+            if (!("lenguajeSelect" in result)) 
+            {
+                await new Promise((resolve) => {
+                    chrome.storage.local.set({ 'lenguajeSelect': 'Python' }, () => {
+                        resolve();
+                    });
+                });
+            }
+        } catch (error) {
+            console.error('Error al leer o configurar el valor:', error);
+        }
+    }
+
+    async function obtenerOConfigurarFile() 
+    {
+        try {
+            const result = await new Promise((resolve) => {
+                chrome.storage.local.get("fileSelect", (result) => {
+                    resolve(result);
+                });
+            });
+            if (!("fileSelect" in result)) 
+            {
+                await new Promise((resolve) => {
+                    chrome.storage.local.set({ 'fileSelect': 'Txt' }, () => {
+                        resolve();
+                    });
+                });
+            } 
+        } catch (error) {
+            console.error('Error al leer o configurar el valor del archivo:', error);
+        }
+    }
+
+    async function obtenerOConfigurarMaxHis() 
+    {
+        try {
+            const result = await new Promise((resolve) => {
+                chrome.storage.local.get("maxHistoricSelect", (result) => {
+                    resolve(result);
+                });
+            });
+            if (!("maxHistoricSelect" in result)) 
+            {
+                await new Promise((resolve) => {
+                    chrome.storage.local.set({ 'maxHistoricSelect': '10' }, () => {
+                        resolve();
+                    });
+                });
+            } 
+        } catch (error) {
+            console.error('Error al leer o configurar el valor del máx de registros:', error);
+        }
+    }
+
+
+
 });
 
 function creaXpath(window) {
@@ -107,7 +179,6 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                 console.error(chrome.runtime.lastError);
                 sendResponse({ success: false, error: chrome.runtime.lastError });
             } else {
-                console.log("Datos guardados en chrome.storage desde el fondo de la extensión");
                 sendResponse({ success: true });
             }
         });

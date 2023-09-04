@@ -7,11 +7,15 @@
     <link rel="stylesheet" href="CSS/bootstrap.css">
 </head>
 <body class="container-fluid">
-    <div class="bg-primary text-white d-flex align-items-center justify-content-between">
+    <div class="bg-primary text-white d-flex align-items-center justify-content-between mb-2">
         <h4 class="mx-auto">Generador de Xpath - Haka Lab</h4>
         <button class="btn btn-sm btn-info" type="submit" id="btnHaka" data-bs-toggle="tooltip" title="Quienes Somos">
             <i class='far fa-lightbulb' style='font-size:16px'></i>
         </button>
+        <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#hakaconfigmodal" id="btnHakaConf" data-bs-toggle="tooltip" title="Configuraciones">
+            <i class='fas fa-cogs' style='font-size:16px'></i>
+        </button>
+        
     </div>
 
     <div class="container">
@@ -54,11 +58,62 @@
 
     </div>
 
+    <div class="modal modal-xl fade" id="hakaconfigmodal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
+                    <h5 class="modal-title">Configuraciones</h5>
+                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="selLenguajeWE" class="form-label">Lenguaje para Selenium:</label>
+                            <select class="form-select form-select-sm" id="selLenguajeWE" name="selLenguajeWE">
+                                <option>Python</option>
+                                <option>Java</option>
+                                <option>Javascript</option>
+                                <option>C#</option>
+                            </select>
+                        </div>
+                        
+                    </div>
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="selFileWE" class="form-label">Archivo de salida:</label>
+                            <select class="form-select form-select-sm" id="selFileWE" name="selFileWE">
+                                <option>Txt</option>
+                                <option>Python</option>
+                                <option>Java</option>
+                                <option>Javascript</option>
+                                <option>C#</option>
+                            </select>
+                        </div>
+                        
+                    </div>
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="maxHist" class="form-label">Tamaño máximo del historial:</label>
+                            <input type="number" placeholder="max 30" min="1" max="30" maxlength="2" class="form-control form-control-sm" id="maxHist">
+                        </div>
+                        
+                    </div>
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <button class="btn btn-sm btn-success" id="saveconfig">Guardar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+      </div>
+
     <script src="background.js"></script>
     <script src="content_script.js"></script>
     <script src="JS/bootstrap.js"></script> 
     <script src="JS/fontawesome.js" crossorigin="anonymous"></script> 
-    <script src="JS/swal.js"></script> 
+    <script src="JS/swal.js"></script>
+    <script src="JS/jquery.js"></script> 
 
 </body>
 </html>
