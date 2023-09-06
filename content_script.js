@@ -1,6 +1,12 @@
-
+    const historicoXpath = "historicoXpath";
+    const maxHistoricSelect = "maxHistoricSelect";
+    const lenguajeSelect = "lenguajeSelect";
+    
+    
     /* 
-    Controla los mensajes recibidos desde el background.js    
+    Listener que Controla los mensajes recibidos desde el background.js
+    Setea los Xpaths generados en los inputs
+    Obtiene el elementoWeb guardado al hacer click con el derecho del mouse en el front   
     */
     chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) 
     {
@@ -22,14 +28,14 @@
                     agregarAlHistorialXpath(message.value + "");
                 }
             }
-        } else if (message.action === "getReturnValue") {
+        } else if (message.action === "getElementoWeb") {
             chrome.storage.local.get(["elementoWeb"], function (result) {
                 const valoresRecuperados = result.elementoWeb;
                 sendResponse(valoresRecuperados);
             });
             return true;
         } else if (message.action === "setHistorico") {
-            chrome.storage.local.get(["historicoXpath"], function (result) {
+            chrome.storage.local.get([historicoXpath], function (result) {
                 const historicoXpathz = result.historicoXpath;
                 let textoA = "";
                 for (let i = historicoXpathz.length - 1; i >= 0; i--) {
@@ -53,33 +59,35 @@
     }
 
 
+    /*
+    Retorna el total configurado para el máximo histórico, si no lo encuenta setea en el valor por defecto -> 10
+    */    
     async function obtenerConfigHist() 
     {
         try {
             const result = await new Promise((resolve) => {
-                chrome.storage.local.get("maxHistoricSelect", (result) => {resolve(result);});
+                chrome.storage.local.get(maxHistoricSelect, (result) => {resolve(result);});
             });
     
-            if (("maxHistoricSelect" in result)){
+            if ((maxHistoricSelect in result)){
                 return result.maxHistoricSelect;
             }else{
                 return "10";
             } 
         } catch (error){
-            console.error('Error al leer el valor del tipo de archivo:', error);
+            console.error('Error al leer el valor del máximo histórico:', error);
         }
     }
 
 
     /*
-    Añade un registro al archivo local de Chrome, permite añadir un maximo de 10 registros.
+    Añade un registro al archivo local de Chrome, permite añadir un máximo de 10 registros.
     */ 
     async function agregarAlHistorialXpath(nuevoValor) 
     {
         let maxHist = await obtenerConfigHist();
-        console.log("El maximo es:"+maxHist)
 
-        chrome.storage.local.get("historicoXpath", function(result) 
+        chrome.storage.local.get(historicoXpath, function(result) 
         {
             if (chrome.runtime.lastError) 
             {
@@ -95,7 +103,7 @@
                     historialXpath.splice(0, historialXpath.length - parseInt(maxHist));
                 }
         
-                chrome.storage.local.set({ "historicoXpath": historialXpath }, function() 
+                chrome.storage.local.set({ historicoXpath: historialXpath }, function() 
                 {
                     if (chrome.runtime.lastError) 
                     {
@@ -109,7 +117,10 @@
     }
 
 
-
+    /*
+    Controla el evento derecho del mouse el cual selecciona el elemento clieado, 
+    primero verifica y elimina cualquier información previa de un elemento web anteriormente guardado en el local.
+    */
     document.addEventListener('mouseup', async function (event) 
     {
         if (event.button === 2)
@@ -120,6 +131,10 @@
         }
     });
 
+    /*
+    Retorna el objeto con los json que contienen la informacion del elemento web seleccionado con el click, 
+    tambien se añade la información del nodo padre (parentNode).
+    */
     async function cargarDat(event)
     {
         return new Promise((resolve) => 
@@ -186,6 +201,9 @@
     }
 
 
+    /**
+     * Activa lo necesario al finalizar la carga de contenido en el DOM, eventos clicks
+     */
     document.addEventListener("DOMContentLoaded", function() 
     {
         xpaths = ['btnxp1','btnxp2','btnxp3','btnxp4'];
@@ -204,16 +222,23 @@
         document.getElementById('saveconfig').addEventListener("click", function() {saveConfiguraciones();});
     });
 
+    /**
+     * Función para el copiado de los xpath al portapapeles
+     */
     function copiarAlPortapapeles(xpath) 
     {
         var texto = document.getElementById(xpath).value;
         navigator.clipboard.writeText(texto).then(function() {
-            Swal.fire('Copiado','','success');
+            Swal.fire('XPath Copiado','','success');
         }).catch(function(err) {
             console.error("Error al copiar al portapapeles: ", err);
         });
     }
 
+    /**
+     * Lógica para pasar de xpath a webElement según el lenguaje configurado. 
+     * Si el cliente presiona nuevamente el botón de conversion, el input muestra nuevamente el xpath.
+     */
     function toWebElement(wb) 
     {
         const element = document.getElementById(wb);
@@ -224,7 +249,7 @@
             "C#": `driver.FindElement(By.XPath("${element.value}"))`
         };
     
-        chrome.storage.local.get("lenguajeSelect", function(result) {
+        chrome.storage.local.get(lenguajeSelect, function(result) {
             if (chrome.runtime.lastError) {
                 console.error(chrome.runtime.lastError);
                 return;
@@ -246,7 +271,9 @@
         });
     }
     
-
+    /**
+     * Elimina el historico almacenado localmente
+     */
     function deleteHistorico()
     {
         Swal.fire({
@@ -261,7 +288,7 @@
           }).then((result) => {
             if (result.isConfirmed) 
             {
-                chrome.storage.local.set({ "historicoXpath": '' }, function() 
+                chrome.storage.local.set({ historicoXpath: '' }, function() 
                 {
                     document.getElementById('textoArea').value = '';
                 }); 
@@ -271,6 +298,10 @@
 
     var hakamsg = "Creado en www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
 
+    /**
+     * Obtiene el tipo de archivo para descargar, si no encuentra el tipo o la config, se utilizará Txt por defecto
+     * @returns 
+     */
     async function obtenerConfigFile() 
     {
         try {
@@ -344,17 +375,19 @@
         });
     }
 
-    // Agregar un manejador de eventos al enlace dentro del modal
     
-
+    
+    /*
+        Obtiene las configuraciones para setearlas en la sección correspondiente
+    */
     async function obtenerConfiguraciones() 
     {
         try {
             const result = await new Promise((resolve) => {
-                chrome.storage.local.get("lenguajeSelect", (result) => {resolve(result);});
+                chrome.storage.local.get(lenguajeSelect, (result) => {resolve(result);});
             });
     
-            if (("lenguajeSelect" in result)){
+            if ((lenguajeSelect in result)){
                 document.getElementById('selLenguajeWE').value = result.lenguajeSelect;
             } 
         } catch (error) {
@@ -375,10 +408,10 @@
 
         try {
             const result = await new Promise((resolve) => {
-                chrome.storage.local.get("maxHistoricSelect", (result) => {resolve(result);});
+                chrome.storage.local.get(maxHistoricSelect, (result) => {resolve(result);});
             });
     
-            if (("maxHistoricSelect" in result)){
+            if ((maxHistoricSelect in result)){
                 document.getElementById('maxHist').value = result.maxHistoricSelect;
             } 
         } catch (error){
@@ -386,6 +419,9 @@
         }
     }
 
+    /*
+    Guarda la configuración seleccionada
+    */
     async function saveConfiguraciones()
     {
         let lenguaje = document.getElementById('selLenguajeWE').value;
@@ -399,23 +435,16 @@
         }
 
         await new Promise((resolve) => {
-            chrome.storage.local.set({ 'lenguajeSelect': lenguaje }, () => {
-                resolve();
-            });
+            chrome.storage.local.set({ lenguajeSelect: lenguaje }, () => {resolve();});
         });
 
         await new Promise((resolve) => {
-            chrome.storage.local.set({ 'fileSelect': archivo }, () => {
-                resolve();
-            });
+            chrome.storage.local.set({ 'fileSelect': archivo }, () => {resolve();});
         });
 
         await new Promise((resolve) => {
-            chrome.storage.local.set({ 'maxHistoricSelect': maxhist }, () => {
-                resolve();
-            });
+            chrome.storage.local.set({ maxHistoricSelect: maxhist }, () => {resolve();});
         });
-
 
         Swal.fire({
             text: "Configuración Almacenada",
