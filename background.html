@@ -8,7 +8,7 @@
 </head>
 <body class="container-fluid">
     <div class="bg-primary text-white d-flex align-items-center justify-content-between mb-2">
-        <h4 class="mx-auto">Generador de Xpath - Haka Lab</h4>
+        <h4 class="mx-auto" data-i18n="title"></h4>
         <button class="btn btn-sm btn-info" type="submit" id="btnHaka" data-bs-toggle="tooltip" title="Quienes Somos">
             <i class='far fa-lightbulb' style='font-size:16px'></i>
         </button>
@@ -20,7 +20,7 @@
 
     <div class="container">
         <div class="row">
-            <div class="col-12"><label>Xpaths Generados:</label></div>
+            <div class="col-12"><label data-i18n="title_result">:</label></div>
         </div>
         <div class="input-group mb-1">
             <input type="text" class="form-control form-control-sm" disabled="true" id="xpath1" placeholder="Esperando...">
@@ -45,7 +45,7 @@
         <div class="row mb-3">
             <div class="col-11">
                 <div class="form-group">
-                    <label>Histórico:</label>
+                    <label data-i18n="historical"></label>
                     <textarea class="form-control form-control-sm" id="textoArea" rows="6"></textarea>
                 </div>
             </div>
@@ -54,21 +54,27 @@
                 <button class="btn btn-sm btn-warning mb-2" type="submit" id="eraseHis" data-bs-toggle="tooltip" title="Limpiar Histórico"><i class='fas fa-eraser' style='font-size:15px'></i></button>
             </div>
         </div>
-        
-
+        <div class="row mb-3" id="register_section">
+            <div class="col-11">
+                <div class="form-check form-switch">
+                    <label class="form-check-label" for="toPro" data-i18n="tiPro"></label>
+                    <input class="form-check-input" type="checkbox" id="toPro" value="Si">
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="modal modal-xl fade" id="hakaconfigmodal">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
-                    <h5 class="modal-title">Configuraciones</h5>
+                    <h5 class="modal-title" data-i18n="config"></h5>
                     <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
-                            <label for="selLenguajeWE" class="form-label">Lenguaje para Selenium:</label>
+                            <label for="selLenguajeWE" class="form-label" data-i18n="config_leng">:</label>
                             <select class="form-select form-select-sm" id="selLenguajeWE" name="selLenguajeWE">
                                 <option>Python</option>
                                 <option>Java</option>
@@ -80,7 +86,7 @@
                     </div>
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
-                            <label for="selFileWE" class="form-label">Archivo de salida:</label>
+                            <label for="selFileWE" class="form-label" data-i18n="config_file"></label>
                             <select class="form-select form-select-sm" id="selFileWE" name="selFileWE">
                                 <option>Txt</option>
                                 <option>Python</option>
@@ -88,25 +94,81 @@
                                 <option>Javascript</option>
                                 <option>C#</option>
                             </select>
-                        </div>
-                        
+                        </div> 
                     </div>
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
-                            <label for="maxHist" class="form-label">Tamaño máximo del historial:</label>
+                            <label for="sellenguaje" class="form-label" data-i18n="config_leng_sel"></label>
+                            <select class="form-select form-select-sm" id="sellenguaje" name="sellenguaje">
+                                <option>Español Latinoamericano</option>
+                                <option>English</option>
+                            </select>
+                        </div> 
+                    </div>
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="maxHist" class="form-label" data-i18n="config_maxhis">:</label>
                             <input type="number" placeholder="max 30" min="1" max="30" maxlength="2" class="form-control form-control-sm" id="maxHist">
                         </div>
                         
                     </div>
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
-                            <button class="btn btn-sm btn-success" id="saveconfig">Guardar</button>
+                            <button class="btn btn-sm btn-success" id="saveconfig" data-i18n="config_save"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+      
+      <!-- Modal para el Registro -->
+      <div class="modal modal-xl fade" id="hakaRegmodal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
+                    <h5 class="modal-title" data-i18n="reg_title"></h5>
+                    <button type="button" class="btn-close btn-sm" id="closehakaRegmodal" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="nameUsr" class="form-label" data-i18n="reg_name"></label>
+                            <input type="text" placeholder="Ej: John Deere" maxlength="30" class="form-control form-control-sm" id="nameUsr">
+                        </div>
+                        
+                    </div>
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="mailUsr" class="form-label" data-i18n="reg_mail"></label>
+                            <input type="text" placeholder="Ej: mimail@hakalab.com" maxlength="50" class="form-control form-control-sm" id="mailUsr">
+                        </div>
+                        
+                    </div>
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <label for="companyUsr" class="form-label" data-i18n="reg_company"></label>
+                            <input type="text" placeholder="Ej: Hakalab" maxlength="30" class="form-control form-control-sm" id="companyUsr">
+                        </div>   
+                    </div>
+                    
+                    <div class="row mb-2 form-check">
+                        <div class="offset-2 col-10" style="font-size: 13px;">
+                            <input class="form-check-input" type="checkbox" id="checkTerms" value="true">
+                            <label class="form-check-label" data-i18n="reg_terms"></label> <a href='https://www.hakalab.com' target='_blank' data-i18n="reg_terms_link"> </a>
+                        </div>
+                    </div>  
+                    <div class="row mb-2">
+                        <div class="offset-2 col-8">
+                            <button class="btn btn-sm btn-success" id="saveReg" disabled="true" data-i18n="reg_button"></button>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
       </div>
+
 
     <script src="background.js"></script>
     <script src="content_script.js"></script>

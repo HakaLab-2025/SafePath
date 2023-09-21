@@ -1,6 +1,8 @@
     const historicoXpath = "historicoXpath";
     const maxHistoricSelect = "maxHistoricSelect";
     const lenguajeSelect = "lenguajeSelect";
+    var idiomaSelect = "es";
+
     
     
     /* 
@@ -20,33 +22,70 @@
         };
         
         if (actionsMap.hasOwnProperty(message.action)) {
-            const elementId = actionsMap[message.action];
-            const element = document.getElementById(elementId);
-            if (element) {
-                element.value = message.value;
-                if (message.action === "setXpathValue2") {
-                    agregarAlHistorialXpath(message.value + "");
+            try{
+                const elementId = actionsMap[message.action];
+                const element = document.getElementById(elementId);
+                if (element) {
+                    element.value = message.value;
+                    if (message.action === "setXpathValue2") {
+                        agregarAlHistorialXpath(message.value + "");
+                    }
                 }
+            }catch(error)
+            {
+                console.error('Error al añadir el segundo xpath al historico');
             }
+            
         } else if (message.action === "getElementoWeb") {
-            chrome.storage.local.get(["elementoWeb"], function (result) {
-                const valoresRecuperados = result.elementoWeb;
-                sendResponse(valoresRecuperados);
-            });
-            return true;
+
+            try{
+                chrome.storage.local.get(["elementoWeb"], function (result) {
+                    const valoresRecuperados = result.elementoWeb;
+                    sendResponse(valoresRecuperados);
+                });
+                return true;
+            }catch(error)
+            {
+                console.error('Error al intentar leer el elementoWeb');
+            }
         } else if (message.action === "setHistorico") {
-            chrome.storage.local.get([historicoXpath], function (result) {
-                const historicoXpathz = result.historicoXpath;
-                let textoA = "";
-                for (let i = historicoXpathz.length - 1; i >= 0; i--) {
-                    textoA = textoA + historicoXpathz[i] + "";
-                }
-                document.getElementById('textoArea').value = textoA;
-                sendResponse(valoresRecuperados);
-            });
-            return true;
-        }
+
+            try{
+                chrome.storage.local.get([historicoXpath], function (result) {
+                    const historicoXpathz = result.historicoXpath;
+                    let textoA = "";
+                    if (historicoXpathz && historicoXpathz.length > 0) 
+                    {
+                        for (let i = historicoXpathz.length - 1; i >= 0; i--) {
+                            textoA = textoA + historicoXpathz[i] + "";
+                        }
+                    }
+                    document.getElementById('textoArea').value = textoA;
+                    sendResponse(valoresRecuperados);
+                });
+                return true;
+            }catch(error)
+            {
+                console.error('Error al intentar leer el historico');
+            }
+        }else if (message.action === "setIdioma") 
+        {
+            try {
+                obtenerOConfigurarLeng((idioma) => {
+                    idiomaSelect = idioma;
+                    cambiarIdioma(idioma);
+                    //sendResponse({ status: true, idioma: idioma });
+                });
+                return true;
+            } catch (error) {
+                console.error('Error en el lenguaje', error);
+            }
+        
+        } 
+        
     });
+
+
 
     /*
     Formatea el texto para dejarlo como un listado dentro del archivo local de Chrome
@@ -87,33 +126,37 @@
     {
         let maxHist = await obtenerConfigHist();
 
-        chrome.storage.local.get(historicoXpath, function(result) 
-        {
-            if (chrome.runtime.lastError) 
+        try{
+            chrome.storage.local.get(historicoXpath, function(result) 
             {
-                console.error(chrome.runtime.lastError);
-            }else 
-            {
-                const historialXpath = result.historicoXpath || [];
-                texto = formatearTextoParaGuardado(nuevoValor);
-                historialXpath.push(texto);
+                if (chrome.runtime.lastError) 
+                {
+                    console.error(chrome.runtime.lastError);
+                }else 
+                {
+                    const historialXpath = result.historicoXpath || [];
+                    texto = formatearTextoParaGuardado(nuevoValor);
+                    historialXpath.push(texto);
 
-                if (historialXpath.length > parseInt(maxHist)) 
-                {
-                    historialXpath.splice(0, historialXpath.length - parseInt(maxHist));
-                }
-        
-                chrome.storage.local.set({ historicoXpath: historialXpath }, function() 
-                {
-                    if (chrome.runtime.lastError) 
+                    if (historialXpath.length > parseInt(maxHist)) 
                     {
-                        console.error(chrome.runtime.lastError);
-                    }else{
-                        console.log(historialXpath);
+                        historialXpath.splice(0, historialXpath.length - parseInt(maxHist));
                     }
-                });
-            }
-        });
+            
+                    chrome.storage.local.set({ historicoXpath: historialXpath }, function() 
+                    {
+                        if (chrome.runtime.lastError) 
+                        {
+                            console.error(chrome.runtime.lastError);
+                        }else{
+                            console.log(historialXpath);
+                        }
+                    });
+                }
+            });
+        }catch (error){
+            console.error('Error al leer el valor del máximo histórico:', error);
+        }
     }
 
 
@@ -188,15 +231,23 @@
     }
 
     async function eliminarDatos() {
-        return new Promise((resolve) => {
-            chrome.runtime.sendMessage({ action: "eliminarDatos" }, function() {resolve();});
-            return true;
-        });
+        try {
+            return new Promise((resolve) => {
+                chrome.runtime.sendMessage({ action: "eliminarDatos" }, function() {resolve();});
+                //return true;
+            });
+        } catch (error) {
+            console.error('Error al enviar el mensaje para eliminar datos:', error);
+        }    
     }
 
     async function guardarDatos(elementInfoString) {
         return new Promise((resolve) => {
-            chrome.runtime.sendMessage({ action: "guardarDatos", datos: { "elementoWeb": elementInfoString } }, function() {resolve();});
+            try{
+                chrome.runtime.sendMessage({ action: "guardarDatos", datos: { "elementoWeb": elementInfoString } }, function() {resolve();});
+            }catch (error) {
+                console.error('Error guarda los datos del elemento web:', error);
+            }  
         });
     }
 
@@ -220,6 +271,15 @@
         document.getElementById('btnHaka').addEventListener("click", function() {mensajeHaka();});
         document.getElementById('btnHakaConf').addEventListener("click", function() {obtenerConfiguraciones();});
         document.getElementById('saveconfig').addEventListener("click", function() {saveConfiguraciones();});
+        document.getElementById('toPro').addEventListener("change", function() {toProModal();});
+        document.getElementById('saveReg').addEventListener("click", function() {registroUsr();}); 
+        document.getElementById('checkTerms').addEventListener("change", function() {checkTerms();}); 
+        document.getElementById('closehakaRegmodal').addEventListener("click", function() {restauracheckProModal();}); 
+        
+        //cargarTraducciones().then(() => {
+          //  cambiarIdioma(getIdioma());
+        //});
+        
     });
 
     /**
@@ -228,8 +288,11 @@
     function copiarAlPortapapeles(xpath) 
     {
         var texto = document.getElementById(xpath).value;
-        navigator.clipboard.writeText(texto).then(function() {
-            Swal.fire('XPath Copiado','','success');
+        navigator.clipboard.writeText(texto).then(function() 
+        {
+            getTextLeng('msn_hakapath_copy').then(text => {
+                Swal.fire(text,'','success');
+            })
         }).catch(function(err) {
             console.error("Error al copiar al portapapeles: ", err);
         });
@@ -249,25 +312,25 @@
             "C#": `driver.FindElement(By.XPath("${element.value}"))`
         };
     
-        chrome.storage.local.get(lenguajeSelect, function(result) {
-            if (chrome.runtime.lastError) {
-                console.error(chrome.runtime.lastError);
-                return;
-            }
-    
-            const lenguajeHakapath = result.lenguajeSelect || "";    
-            const prescript = prescriptMap[lenguajeHakapath] || '';
-    
-            if (element) {
-                const text = element.value;
-                if (!text.includes('driver')) {
-                    const textoWE = prescript;
-                    element.value = textoWE;
-                }else{
-                    let cleanxpath = text.split('"');
-                    element.value = cleanxpath[1];
+        chrome.storage.local.get(lenguajeSelect, function(result) 
+        {
+            try{
+                const lenguajeHakapath = result.lenguajeSelect || "";    
+                const prescript = prescriptMap[lenguajeHakapath] || '';
+        
+                if (element) {
+                    const text = element.value;
+                    if (!text.includes('driver')) {
+                        const textoWE = prescript;
+                        element.value = textoWE;
+                    }else{
+                        let cleanxpath = text.split('"');
+                        element.value = cleanxpath[1];
+                    }
                 }
-            }
+            }catch (error) {
+                console.error('Error al intentar obener el web element:', error);
+            }  
         });
     }
     
@@ -276,27 +339,41 @@
      */
     function deleteHistorico()
     {
-        Swal.fire({
-            title: 'Estás segur@?',
-            text: "Se eliminará el historial de Xpaths",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Si, Eliminar!',
-            cancelButtonText: 'Cancelar'
-          }).then((result) => {
-            if (result.isConfirmed) 
-            {
-                chrome.storage.local.set({ historicoXpath: '' }, function() 
-                {
-                    document.getElementById('textoArea').value = '';
-                }); 
-            }
-          })
+
+        getTextLeng('msn_delete_hist_title').then(text => {
+            getTextLeng('msn_delete_hist_preg').then(text2 => {
+                getTextLeng('msn_delete_hist_acept').then(text3 => {
+                    Swal.fire({
+                        title: text,
+                        text: text2,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: text3,
+                        cancelButtonText: 'No'
+                    }).then((result) => {
+                        if (result.isConfirmed) 
+                        {
+                            try{
+                                chrome.storage.local.set({ historicoXpath: '' }, function() 
+                                {
+                                    document.getElementById('textoArea').value = '';
+                                }); 
+                            }catch (error) {
+                                console.error('Error intentar eliminar el historico:', error);
+                            } 
+                            
+                        }
+                    })
+                })
+            })
+        })
+
+        
     }
 
-    var hakamsg = "Creado en www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
+    var hakamsg = "Creado en (Created in) www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
 
     /**
      * Obtiene el tipo de archivo para descargar, si no encuentra el tipo o la config, se utilizará Txt por defecto
@@ -350,26 +427,32 @@
 
     function mensajeHaka()
     {
-        Swal.fire(
-            'Somos Haka Lab',
-            'Visitanos en www.hakalab.com',
-            'info'
-          )
+        getTextLeng('msn_weare_haka').then(text => 
+        {
+            getTextLeng('msn_visit').then(text2 => 
+            {
+                getTextLeng('msn_btm').then(text3 => 
+                {
+                    Swal.fire({
+                        title: '<strong>'+text+'</strong>',
+                        icon: 'info',
+                        html:
+                        text2+', ' +
+                        '<a href="https://www.hakalab.com" id="enlaceHakalab" target="_blank">www.hakalab.com</a>',
+                        showCloseButton: false,
+                        showCancelButton: false,
+                        focusConfirm: false,
+                        confirmButtonText:
+                        '<i class="fa fa-thumbs-up"></i> '+text3,
+                    });
+                });    
+            });
 
-          Swal.fire({
-            title: '<strong>Somos Haka Lab</strong>',
-            icon: 'info',
-            html:
-              'Visítanos en, ' +
-              '<a href="https://www.hakalab.com" id="enlaceHakalab" target="_blank">www.hakalab.com</a>',
-            showCloseButton: false,
-            showCancelButton: false,
-            focusConfirm: false,
-            confirmButtonText:
-              '<i class="fa fa-thumbs-up"></i> Genial!',
-          });
+        })
 
-          document.getElementById('enlaceHakalab').addEventListener('click', function (event) {
+          
+
+            document.getElementById('enlaceHakalab').addEventListener('click', function (event) {
             event.preventDefault(); // Evita que el enlace se abra en el modal
             window.open('https://www.hakalab.com', '_blank'); // Abre el enlace en una nueva pestaña o ventana
         });
@@ -427,10 +510,15 @@
         let lenguaje = document.getElementById('selLenguajeWE').value;
         let archivo = document.getElementById('selFileWE').value;
         let maxhist = document.getElementById('maxHist').value;
+        let leng = document.getElementById('sellenguaje').value;
 
         if(maxhist <1 || maxhist>30)
         {
-            Swal.fire('Upss!','No puedes ingresar más de 30 registros al histórico','error');
+            getTextLeng('msn_error1').then(text2 => 
+            {
+                Swal.fire('Upss!',text2,'error');
+            });
+            
             return;
         }
 
@@ -446,19 +534,174 @@
             chrome.storage.local.set({ maxHistoricSelect: maxhist }, () => {resolve();});
         });
 
-        Swal.fire({
-            text: "Configuración Almacenada",
-            icon: 'success',
-            showCancelButton: false,
-            confirmButtonColor: '#26a8e0',
-            confirmButtonText: 'Listo!'
-          }).then((result) => {
-            if (result.isConfirmed) {
-                $('#hakaconfigmodal').modal('hide');
-            }
-          })
+        if(leng === 'Español Latinoamericano'){
+            await new Promise((resolve) => {
+                chrome.storage.local.set({ 'lengSelect': 'es' }, () => {resolve();});
+                cambiarIdioma('es'); 
+            });
+            
+        }else{
+            await new Promise((resolve) => {
+                chrome.storage.local.set({ 'lengSelect': 'en' }, () => {resolve();});
+                cambiarIdioma('en'); 
+            });
+        }
+
+        getTextLeng('msn_configsave').then(text1 => 
+        {
+            Swal.fire({
+                text: text1,
+                icon: 'success',
+                showCancelButton: false,
+                confirmButtonColor: '#26a8e0',
+                confirmButtonText: 'OK!'
+              }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#hakaconfigmodal').modal('hide');
+                }
+              })
+        });
+
+        
 
     }
+
+    function toProModal()
+    {
+        const checkbox = document.getElementById('toPro');
+        if (checkbox.checked) {
+            $('#hakaRegmodal').modal('show');
+        } else {
+            console.log('Checkbox desmarcado: No acepto los términos y condiciones de uso.');
+            // Aquí puedes agregar cualquier acción adicional que desees cuando se desmarque el checkbox.
+        }
+    }
+
+    function checkTerms()
+    {
+        const checkbox = document.getElementById('checkTerms');
+        if (checkbox.checked) {
+            document.getElementById('saveReg').disabled = false;
+        } else {
+            document.getElementById('saveReg').disabled = true;
+        }
+    }
+
+    function registroUsr()
+    {
+        const checkbox = document.getElementById('checkTerms');
+        const nombre = document.getElementById('nameUsr').value;
+        const mail = document.getElementById('mailUsr').value;
+        const empresa = document.getElementById('companyUsr').value;
+        if (checkbox.checked) {
+
+            if(nombre.length>2 && mail.length>0 && validarCorreoElectronico(mail) && empresa.length>0)
+            {
+                //Aqui va la lógica de conexión a la API con la respuesta del registro
+                $('#hakaRegmodal').modal('hide');
+                getTextLeng('msn_register').then(text => 
+                {
+                    Swal.fire('',text,'success');
+                });
+                document.getElementById('register_section').style = "display:none";
+            }else{
+                obtenerLeng((idioma) => {
+                    idioma;
+                    //sendResponse({ status: true, idioma: idioma });
+                });
+
+                getTextLeng('msn_error_register').then(text => 
+                {
+                    Swal.fire('Upss!',text,'error');
+                });
+            }  
+        } else {
+            Swal.fire('Upss!','Debes aceptar los terminos y condiciones para poder registrarte','error');
+        }
+    }
+
+    function validarCorreoElectronico(correo) {
+        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return regex.test(correo);
+    }
+
+    function restauracheckProModal()
+    {
+        const checkbox = document.getElementById('toPro');
+        checkbox.checked = false;
+    }
+
+    function obtenerOConfigurarLeng(callback) 
+    {
+        chrome.storage.local.get("lengSelect", (data) => {
+            const idioma = data.lengSelect || 'es';
+            if (!data.lengSelect) {
+                chrome.storage.local.set({ 'lengSelect': 'es' }, () => {
+                    console.log("Lenguaje establecido a español ('es')");
+                });
+            } else {
+                console.log("No se ha seteado el lenguaje, ya estaba");
+            }
+            callback(idioma);
+        });
+    }
+
+    function obtenerLeng(callback) 
+    {
+        chrome.storage.local.get("lengSelect", (data) => {
+            const idioma = data.lengSelect || 'es';
+            callback(idioma);
+        });
+    }
+
+    
+
+    let translations;
+
+    async function cargarTraducciones() {
+        const response = await fetch('translations.json');
+        translations = await response.json();
+    }
+
+   
+
+    async function cambiarIdioma(idioma) 
+    {
+        await cargarTraducciones();
+        const elementsToTranslate = document.querySelectorAll('[data-i18n]');
+        elementsToTranslate.forEach(element => {
+            const key = element.getAttribute('data-i18n');
+            const translatedText = translations[idioma][key] || '';
+            element.textContent = translatedText;
+        });
+    }
+
+
+    function getTextLeng(key) {
+        return new Promise((resolve, reject) => {
+            fetch('translations.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const text = data[idiomaSelect][key];  // Accede al valor usando la clave pasada como argumento
+                    if (text) {
+                        resolve(text);
+                    } else {
+                        reject(new Error('Texto no encontrado para la clave proporcionada'));
+                    }
+                })
+                .catch(error => reject(error));
+        });
+    }
+
+    
+
+
+
 
   
        

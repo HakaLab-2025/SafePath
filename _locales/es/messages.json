@@ -1,0 +1,11 @@
+{
+    "title": {
+        "message": "Generador de Xpath - Haka Lab"
+    },
+    "greeting": {
+      "message": "¡Hola, mundo!"
+    },
+    "farewell": {
+      "message": "¡Adiós!"
+    }
+}
