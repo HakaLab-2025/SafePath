@@ -19,11 +19,14 @@
     "config_leng_sel": "Lenguaje",
     "msn_hakapath_copy": "Xpath Copiado!",
     "msn_weare_haka": "Somos Hakalab!",
-    "msn_visit": "Visítanos en",
+    "msn_visit": "Conocenos en",
+    "msn_terms": "Términos y Condiciones",
+    "msn_faq":"¿Dudas? visita nuestro",   
     "msn_btm": "Genial!",
     "msn_error1": "No puedes ingresar más de 30 registros al histórico",
-    "msn_configsave": "Configuración Almacenada. Si cambiaste el idioma, te recomendamos reiniciar hakapath.",
+    "msn_configsave": "Configuración Almacenada. Si cambiaste el idioma, te recomendamos reiniciar Hakapath.",
     "msn_register": "Ya puedes disfrutar de todas las caracteristicas de Hakapath. Para ver los cambios debes reiniciar el complemento",
+    "msn_bad_register": "Ha ocurrido un problema con tu registro, intentalo más tarde",
     "msn_error_register": "Debes ingresar los datos correctamente.",
     "msn_delete_hist_title": "Estás segur@?",
     "msn_delete_hist_preg": "Se eliminará el historial de Xpaths",
@@ -36,7 +39,8 @@
     "place_towebElement": "Convertir a WebElement",
     "title_copy": "Copiar Xpath",
     "title_downHist": "Descargar Histórico",
-    "title_cleanHis": "Limpiar Histórico"
+    "title_cleanHis": "Limpiar Histórico",
+    "title_place":"Sin Xpath para mostrar"
   },
   "en": {
     "title": "XPath Generator - Haka Lab",
@@ -58,11 +62,14 @@
     "config_leng_sel": "Language",
     "msn_hakapath_copy": "Xpath Copied!",
     "msn_weare_haka": "We Are Hakalab!",
-    "msn_visit": "Visit us in",
+    "msn_visit": "Meet us on",
+    "msn_faq":"Doubts? visit our",
+    "msn_terms": "Terms and Conditions",
     "msn_btm": "Brilliant!",
-    "msn_error1": "You cannot enter more than 30 records to the history",
+    "msn_error1": "You can't input more than 30 records into the historical data",
     "msn_configsave": "Stored Configuration. If you changed the language, we recommend restarting hakapath",
     "msn_register": "You can now enjoy all the features of Hakapath. To see the changes you must restart the plugin",
+    "msn_bad_register": "There was a problem with your registration, try again later.",
     "msn_error_register": "You must enter the data correctly.",
     "msn_delete_hist_title": "Are You Sure?",
     "msn_delete_hist_preg": "XPaths history will be deleted",
@@ -75,6 +82,7 @@
     "title_towe": "Convert to WebElement",
     "title_copy": "Copy Xpath",
     "title_downHist": "Download Historic",
-    "title_cleanHis": "Clean Historic"
+    "title_cleanHis": "Clean Historic",
+    "title_place":"No Xpath to show"
   }
 }

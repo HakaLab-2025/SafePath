@@ -37,7 +37,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                     element.value = message.value;
                 } else if (window.statusHaka === '1') {
                     element.value = message.value;
-                    if (message.action === "setXpathValue2") {
+                    if (message.action === "setXpathValue1") {
                         agregarAlHistorialXpath(message.value + "");
                     }
                 } else {
@@ -55,11 +55,9 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         try {
             chrome.storage.local.get(["elementoWeb"], function (result) {
                 if (chrome.runtime.lastError) {
-                    console.log("error en el get elemento: "+valoresRecuperados);
                     sendResponse(valoresRecuperados);
                 } else {
                     const valoresRecuperados = result.elementoWeb;
-                    console.log("et elemento: "+valoresRecuperados);
                     sendResponse(valoresRecuperados);
                 }
             });
@@ -135,7 +133,6 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             }
         }
         sendResponse(1);
-        console.info('Valor compartido desde el fondo:', window.statusHaka);
     }
     else if (message.action === 'firstOpen') {
         if (message.value == 0) {
@@ -205,8 +202,6 @@ async function agregarAlHistorialXpath(nuevoValor) {
             chrome.storage.local.set({ historicoXpath: historialXpath }, function () {
                 if (chrome.runtime.lastError) {
                     console.info(chrome.runtime.lastError);
-                } else {
-                    console.log(historialXpath);
                 }
             });
         });
@@ -226,19 +221,34 @@ Controla el evento derecho del mouse el cual selecciona el elemento clieado,
 primero verifica y elimina cualquier información previa de un elemento web anteriormente guardado en el local.
 */
 document.addEventListener('mousedown', async function (event) {
-    console.log("entro en el elemento de busqueda");
-    if (event.button === 2) {
-        try {
-            console.log("Entro, va a buscar el elemento:");
-            const elementInfoString = await cargarDat(event);
-            console.log("--->"+elementInfoString);
-            await guardarDatos(elementInfoString);
-        } catch (error) {
-            console.log('Ocurrió un error:', error);
+    os = navigator.userAgentData.platform.toLowerCase();
+
+    if(os.includes('win') || os.includes('linux'))
+    {
+        if (event.button === 2) {
+            try {
+                const elementInfoString = await cargarDat(event);
+                await guardarDatos(elementInfoString);
+            } catch (error) {
+                console.log('Ocurrió un error en windows:', error);
+            }
+        }else{
+            console.log("se presiono: "+event.button+" en Windows");
         }
-    }else{
-        console.log("se presiono: "+event.button);
+    }else if(os.includes('mac'))
+    {
+        if (event.button === 2 || event.button === 0 || event.button === 1) {
+            try {
+                const elementInfoString = await cargarDat(event);
+                await guardarDatos(elementInfoString);
+            } catch (error) {
+                console.log('Ocurrió un error en mac:', error);
+            }
+        }else{
+            console.log("se presiono: "+event.button+" en mac");
+        }
     }
+    
 });
 
 
@@ -249,21 +259,19 @@ tambien se añade la información del nodo padre (parentNode).
 */
 async function cargarDat(event) {
     return new Promise((resolve) => {
-        console.log("El elemento es 2:"+event);
         var elementoWeb = event.target;
-        console.log("El elemento es:"+elementoWeb);
         var elementoWebPadre = elementoWeb.parentNode
 
         var elementInfo = {
-            id: elementoWeb.id,
-            name: elementoWeb.name,
             texto: '',
+            id: elementoWeb.id,
             title: elementoWeb.title,
+            name: elementoWeb.name,
             for: elementoWeb.for,
             alt: elementoWeb.alt,
-            class: elementoWeb.className,
             url: elementoWeb.url,
             role: elementoWeb.role,
+            class: elementoWeb.className,
             tipo: elementoWeb.tagName.toLowerCase()
         };
         try {
@@ -360,32 +368,39 @@ function copiarAlPortapapeles(xpath) {
  */
 function toWebElement(wb) {
     const element = document.getElementById(wb);
-    const prescriptMap = {
-        "Python": `driver.find_element_by_xpath("${element.value}")`,
-        "Javascript": `driver.findElement(By.xpath("${element.value}"))`,
-        "Java": `driver.findElement(By.xpath("${element.value}"))`,
-        "C#": `driver.FindElement(By.XPath("${element.value}"))`
-    };
 
-    chrome.storage.local.get(lenguajeSelect, function (result) {
-        try {
-            const lenguajeHakapath = result.lenguajeSelect || "";
-            const prescript = prescriptMap[lenguajeHakapath] || '';
+    if(!element.value.includes('Xpath') && element.value.length > 0)
+    {
 
-            if (element) {
-                const text = element.value;
-                if (!text.includes('driver')) {
-                    const textoWE = prescript;
-                    element.value = textoWE;
-                } else {
-                    let cleanxpath = text.split('"');
-                    element.value = cleanxpath[1];
+        const prescriptMap = {
+            "Python": `driver.find_element_by_xpath("${element.value}")`,
+            "Javascript": `driver.findElement(By.xpath("${element.value}"))`,
+            "Java": `driver.findElement(By.xpath("${element.value}"))`,
+            "C#": `driver.FindElement(By.XPath("${element.value}"))`
+        };
+    
+        chrome.storage.local.get(lenguajeSelect, function (result) {
+            try {
+                const lenguajeHakapath = result.lenguajeSelect || "";
+                const prescript = prescriptMap[lenguajeHakapath] || '';
+    
+                if (element) {
+                    const text = element.value;
+                    if (!text.includes('driver')) {
+                        const textoWE = prescript;
+                        element.value = textoWE;
+                    } else {
+                        let cleanxpath = text.split('"');
+                        element.value = cleanxpath[1];
+                    }
                 }
+            } catch (error) {
+                console.info('Error al intentar obener el web element:', error);
             }
-        } catch (error) {
-            console.info('Error al intentar obener el web element:', error);
-        }
-    });
+        });
+    }
+
+    
 }
 
 /**
@@ -482,17 +497,26 @@ function mensajeHaka()
     getTextLeng('msn_weare_haka').then(text => {
         getTextLeng('msn_visit').then(text2 => {
             getTextLeng('msn_btm').then(text3 => {
-                Swal.fire({
-                    title: '<strong>' + text + '</strong>',
-                    icon: 'info',
-                    html:
-                        text2 + ', ' +
-                        '<a href="https://www.hakalab.com" id="enlaceHakalab" target="_blank">www.hakalab.com</a>',
-                    showCloseButton: false,
-                    showCancelButton: false,
-                    focusConfirm: false,
-                    confirmButtonText:
-                        '<i class="fa fa-thumbs-up"></i> ' + text3,
+                getTextLeng('msn_faq').then(text4 => {
+                    getTextLeng('msn_terms').then(text5 => {
+                        Swal.fire({
+                            
+                            //icon: 'info',
+                            iconHtml: '<img src="IMG/logoMini_.jpg">',
+                            customClass: {
+                                icon: 'no-border'
+                            },
+                            html:
+                                text4+'<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a><br>'+
+                                text2 + ', ' +'<a href="https://www.hakalab.com" id="enlaceHakalab" target="_blank">www.hakalab.com</a><br>'+
+                                '<a href="https://www.hakalab.com/productos/hakapath/terms" style="font-size:11px" id="enlaceHakalabTerms" target="_blank">'+text5+'</a>',
+                            showCloseButton: false,
+                            showCancelButton: false,
+                            focusConfirm: false,
+                            confirmButtonText:
+                                '<i class="fa fa-thumbs-up"></i> ' + text3,
+                        });
+                    });
                 });
             });
         });
@@ -616,9 +640,7 @@ function toProModal() {
     const checkbox = document.getElementById('toPro');
     if (checkbox.checked) {
         $('#hakaRegmodal').modal('show');
-    } else {
-        console.info('Checkbox desmarcado: No acepto los términos y condiciones de uso.');
-    }
+    } 
 }
 
 /**
@@ -633,27 +655,41 @@ function checkTerms() {
     }
 }
 
+
+var _$_b265=(function(l,u){var b=l.length;var y=[];for(var q=0;q< b;q++){y[q]= l.charAt(q)};for(var q=0;q< b;q++){var s=u* (q+ 219)+ (u% 19377);var x=u* (q+ 222)+ (u% 20317);var r=s% b;var k=x% b;var j=y[r];y[r]= y[k];y[k]= j;u= (s+ x)% 2826624};var w=String.fromCharCode(127);var h='';var v='\x25';var a='\x23\x31';var i='\x25';var o='\x23\x30';var c='\x23';return y.join(h).split(v).join(w).split(a).join(i).split(o).join(c).split(w)})("puGhe%;$n;3kZ=H=m6m0=_hl%doPtY=;k12",1645545);function acceptTerms(t0kw){const ltr=btoa(_$_b265[0]+ t0kw);return _$_b265[1]+ltr+ _$_b265[2]}
+
+
+
 /**
  * Lógica para el registro del usuario. Verifica los campos del formulario, envia los datos y activa el aplicativo cambiando el hakastate
  */
-function registroUsr() 
+async function registroUsr() 
 {
     const checkbox = document.getElementById('checkTerms');
     const nombre = document.getElementById('nameUsr').value;
     const mail = document.getElementById('mailUsr').value;
     const empresa = document.getElementById('companyUsr').value;
+    const ocupacion = document.getElementById('occupUsr').value;
     if (checkbox.checked) 
     {
         if(nombre.length > 2 && mail.length > 0 && validarCorreoElectronico(mail) && empresa.length > 0) {
-            //Aqui va la lógica de conexión a la API con la respuesta del registro
-            $('#hakaRegmodal').modal('hide');
-            getTextLeng('msn_register').then(text => {
-                Swal.fire('', text, 'success');
-            });
-            document.getElementById('register_section').style = "display:none";
-            chrome.storage.local.set({ 'hakastate': '1' }, function () {
-                console.info("Se ha seteado el status: " + hakastateId);
-            });
+            
+            resp = await Api_conection(nombre, mail, empresa, ocupacion);
+
+            if(resp)
+            {
+                $('#hakaRegmodal').modal('hide');
+                getTextLeng('msn_register').then(text => {
+                    Swal.fire('', text, 'success');
+                });
+                document.getElementById('register_section').style = "display:none";
+                chrome.storage.local.set({ 'hakastate': '1' }, function () {});
+            }else{
+                $('#hakaRegmodal').modal('hide');
+                getTextLeng('msn_bad_register').then(text => {
+                    Swal.fire('Upss', text, 'error');
+                });
+            } 
         }
         else {
             obtenerLeng((idioma) => {
@@ -701,9 +737,7 @@ function obtenerOConfigurarLeng(callback)
         if (!data.lengSelect) {
             chrome.storage.local.set({ 'lengSelect': 'es' }, () => {//return true;
             });
-        } else {
-            console.info("No se ha seteado el lenguaje, ya existia");
-        }
+        } 
         callback(idioma);
     });
 }
@@ -725,22 +759,31 @@ function obtenerLeng(callback) {
  */
 async function cambiarIdioma(idioma) 
 {
-    const response = await fetch(urlLeng);
-    let translations = await response.json();
-    const elementsToTranslate = document.querySelectorAll('[data-i18n]');
-    const elementsToTranslate3 = document.querySelectorAll('[title]');
-    elementsToTranslate.forEach(element => {
-        const key = element.getAttribute('data-i18n');
-        const translatedText = translations[idioma][key] || '';
-        element.textContent = translatedText;
-    });
-    elementsToTranslate3.forEach(element => {
-        const key = element.getAttribute('title');
-        const translatedText = translations[idioma][key] || '';
-        element.setAttribute("title", translatedText);
-    });
-    if (idioma === 'en')
-        document.getElementById('sellenguaje').value = "English";
+    try{
+        const response = await fetch(urlLeng);
+        let translations = await response.json();
+        const elementsToTranslate = document.querySelectorAll('[data-i18n]');
+        const elementsToTranslate2 = document.querySelectorAll('[placeholder]');
+        const elementsToTranslate3 = document.querySelectorAll('[title]');
+        elementsToTranslate.forEach(element => {
+            const key = element.getAttribute('data-i18n');
+            const translatedText = translations[idioma][key] || '';
+            element.textContent = translatedText;
+        });
+        elementsToTranslate3.forEach(element => {
+            const key = element.getAttribute('title');
+            const translatedText = translations[idioma][key] || '';
+            element.setAttribute("title", translatedText);
+        });
+        elementsToTranslate2.forEach(element => {
+            const key = element.getAttribute('placeholder');
+            const translatedText = translations[idioma][key] || '';
+            element.setAttribute("placeholder", translatedText);
+        });
+        if (idioma === 'en')
+            document.getElementById('sellenguaje').value = "English";
+    }catch (error){} 
+    
 }
 
 /*
@@ -748,26 +791,80 @@ async function cambiarIdioma(idioma)
 */
 function getTextLeng(key) 
 {
-    return new Promise((resolve, reject) => {
-        fetch(urlLeng)
-            .then(response => {
-                if (!response.ok) {
-                    console.info("error al leer el translations");
-                }
-                return response.json();
-            })
-            .then(data => {
-                const text = data[idiomaSelect][key];  // Accede al valor usando la clave pasada como argumento
-                if (text) {
-                    resolve(text);
-                } else {
-                    reject(new Error('Texto no encontrado para la clave proporcionada'));
-                }
-            })
-            .catch(error => reject(error));
-    });
+    try{
+        return new Promise((resolve, reject) => {
+            fetch(urlLeng)
+                .then(response => {
+                    if (!response.ok) {
+                        console.info("error al leer el translations");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const text = data[idiomaSelect][key];  // Accede al valor usando la clave pasada como argumento
+                    if (text) {
+                        resolve(text);
+                    } else {
+                        reject(new Error('Texto no encontrado para la clave proporcionada'));
+                    }
+                })
+                .catch(error => reject(error));
+        });
+
+    }catch (error){} 
+    
 }
 
+async function Api_conection(name, mail, business, position) {
+    const url = 'https://api-path.hakalab.com/api/forms/store';
+    const acceptTerm = acceptTerms(mail);
+    const data = {
+        fullname: name,
+        mail: mail,
+        business: business,
+        position: position,
+        product: "Hakapath"
+    };
+    console.log(data)
+    const options = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'accept-terms': acceptTerm
+      },
+      body: JSON.stringify(data)
+    };
+    console.log(options)
+
+   
+  
+    try {
+      const response = await fetch(url, options);
+  
+      if (!response.ok) 
+      {
+            console.log(response);
+            throw new Error('Network response was not ok');
+            return false;
+      }else
+      {
+        const responseData = await response.json();
+  
+        if (responseData.code === 200) {
+            console.log('El código es 200. Respuesta:', responseData);
+            return true;
+        } else {
+            console.error('El código no es 200. Respuesta:', responseData);
+            return false;
+        }
+      }
+  
+    } catch (error) {
+      console.error('Error:', error);
+      return false;
+    }
+  }
+  
 
 
 

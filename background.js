@@ -4,6 +4,8 @@ const maxHistDefault = '10';
 const windowsName = "HakaPath"
 var hakastateId = '0';
 var firstOpen = 0;
+const urlLenguaje = chrome.runtime.getURL('LENG//translations.json');
+
 
 //primero verifica si existe el menu contextual, si existe lo destruye y lo crea. Así evita errorer de id duplicados
 chrome.contextMenus.removeAll(function () {
@@ -93,7 +95,7 @@ function obtenerOConfigurarHakastate() {
   try {
     chrome.storage.local.get("hakastate", function (result) {
       if (!("hakastate" in result)) {
-        chrome.storage.local.set({ 'hakastate': '0' }, function () { console.info("Se ha seteado el status: " + hakastateId); });
+        chrome.storage.local.set({ 'hakastate': '0' }, function () { });
       } else {
         hakastateId = result.hakastate;
       }
@@ -180,15 +182,18 @@ function creaXpath(window) {
           var elementWeb = null;
           var elementWebPadre = null;
           try{
-            var elementWeb = JSON.parse(response.elementoWeb);
-            var elementWebPadre = JSON.parse(response.elementoWebPadre);
+            elementWeb = JSON.parse(response.elementoWeb);
+            elementWebPadre = JSON.parse(response.elementoWebPadre);
           }catch(error)
           {
+            console.info(error);
             chrome.tabs.sendMessage(tabId, { action: "errorWebelement" });
           }
           
 
-          for (var key in elementWeb) {
+          let i = 0;
+          for (var key in elementWeb) 
+          {
 
             if (elementWeb[key]?.length > 0) //verifica que el elemento no sea null, undefined y sea su largo sea mayor a 0
             {
@@ -199,25 +204,37 @@ function creaXpath(window) {
                 identificador = "contains(text(),";
                 aux = ")"
               }
-              xpath1 = "//*[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
-              xpath2 = "//" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
 
-              if (elementWebPadre.tipo && elementWebPadre.tipo.length > 0) {
-                xpath3 = "//" + elementWebPadre.tipo + "//child::" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
-                xpath4 = "//" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]//parent::" + elementWebPadre.tipo;
+              if(i===0)
+              {
+                  xpath1 = "//" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+                  if (elementWebPadre.tipo && elementWebPadre.tipo.length > 0) {
+                    xpath2 = "//" + elementWebPadre.tipo + "//child::" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+                  }else{
+                    xpath2 = "//*[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+                  }
+                  i = i + 1;
+              }else if(i>0 && !identificador.includes('@tipo')){
+                  xpath3 = "//" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+                  if (elementWebPadre.tipo && elementWebPadre.tipo.length > 0) {
+                    xpath4 = "//" + elementWebPadre.tipo + "//child::" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+                  }else{
+                    xpath4 = "//*[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+                  }
+                  break;
               }
-              break;
 
             }
           }
-          chrome.tabs.sendMessage(tabId, { action: "setIdioma" }, function (response) { console.info(response); });
+
+          chrome.tabs.sendMessage(tabId, { action: "setIdioma" }, function (response) {});
           chrome.tabs.sendMessage(tabId, { action: "setHakaState", value: hakastateId });
           chrome.tabs.sendMessage(tabId, { action: "firstOpen", value: firstOpen });
           chrome.tabs.sendMessage(tabId, { action: "setXpathValue1", value: xpath1 });
           chrome.tabs.sendMessage(tabId, { action: "setXpathValue2", value: xpath2 });
           chrome.tabs.sendMessage(tabId, { action: "setXpathValue3", value: xpath3 });
           chrome.tabs.sendMessage(tabId, { action: "setXpathValue4", value: xpath4 });
-          chrome.tabs.sendMessage(tabId, { action: "setHistorico" });
+          chrome.tabs.sendMessage(tabId, { action: "setHistorico"});
 
         });
       }
@@ -261,6 +278,28 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
   }
 });
+
+function getTextLenguaje(key) 
+{
+    return new Promise((resolve, reject) => {
+        fetch(urlLenguaje)
+            .then(response => {
+                if (!response.ok) {
+                    console.info("error al leer el translations");
+                }
+                return response.json();
+            })
+            .then(data => {
+                const text = data[idiomaSelect][key];  // Accede al valor usando la clave pasada como argumento
+                if (text) {
+                    resolve(text);
+                } else {
+                    reject(new Error('Texto no encontrado para la clave proporcionada'));
+                }
+            })
+            .catch(error => reject(error));
+    });
+}
 
 
 
