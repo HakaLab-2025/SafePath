@@ -16,9 +16,11 @@ const urlLeng = chrome.runtime.getURL('LENG//translations.json');
 Listener que Controla los mensajes recibidos desde el background.js
 Setea los Xpaths generados en los inputs
 Obtiene el elementoWeb guardado al hacer click con el derecho del mouse en el front   
+Setea el numero de coincidencias de un xpath en el dom
 */
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
+    
     let valoresRecuperados; // Definir antes del condicional
 
     const actionsMap = {
@@ -33,13 +35,76 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             const elementId = actionsMap[message.action];
             const element = document.getElementById(elementId);
             if (element) {
-                if (window.statusHaka === '0' && message.action === "setXpathValue1") {
+                if (window.statusHaka === '0' && message.action === "setXpathValue1") { //status 0 es version lite
                     element.value = message.value;
+                    //para setear la cantidad de veces que se encontró el xpath en el dom
+                    chrome.storage.local.get(["dom_tem"], function (result) 
+                    {
+                        if (!chrome.runtime.lastError) 
+                        {
+                            const dom = result.dom_tem;
+                            numero = buscarCoincidenciasXPath(dom, message.value);
+                            let color = "success"
+                            if(numero>1)
+                            {
+                                color="danger";
+                            }else if(numero === 0)
+                            {
+                                color="info";
+                                base = element.value;
+                                element.value = base + " (sugerido para mejora)";
+                            }
+                            if(actionsMap[message.action]==="xpath1")
+                            {
+                                document.getElementById('btnCantRes1').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+                            }
+                        }
+                    });        
+
                 } else if (window.statusHaka === '1') {
                     element.value = message.value;
+
                     if (message.action === "setXpathValue1") {
                         agregarAlHistorialXpath(message.value + "");
                     }
+                    //para setear la cantidad de veces que se encontró el xpath en el dom
+                    chrome.storage.local.get(["dom_tem"], function (result) 
+                    {
+                        console.log("buscando");
+                        if (!chrome.runtime.lastError) 
+                        {
+                            const dom = result.dom_tem;
+                            numero = buscarCoincidenciasXPath(dom, message.value);
+                            let color = "success"
+                            if(numero>1)
+                            {
+                                color="danger";
+                            }else if(numero === 0)
+                            {
+                                color="info";
+                                base = element.value;
+                                element.value = base + " (sugerido para mejora)";
+                            }
+                            
+                            if(actionsMap[message.action]==="xpath1")
+                            {
+                                document.getElementById('btnCantRes1').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+                            }else if(actionsMap[message.action]==="xpath2")
+                            {
+                                document.getElementById('btnCantRes2').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+                            }else if(actionsMap[message.action]==="xpath3")
+                            {
+                                document.getElementById('btnCantRes3').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+                            }if(actionsMap[message.action]==="xpath4")
+                            {
+                                document.getElementById('btnCantRes4').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+                            }
+                            
+                        }
+                    });
+
+                    
+
                 } else {
                     getTextLeng('msn_nofullxpath').then(text => {
                         element.value = text;
@@ -149,6 +214,10 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     }
 });
 
+function ejecutarScriptEnTab(tabId, script) {
+    chrome.runtime.sendMessage({ tabId: tabId, script: script });
+}
+
 
 /****************************************  Funciones para el historico ****************************************/
 
@@ -220,8 +289,13 @@ async function agregarAlHistorialXpath(nuevoValor) {
 Controla el evento derecho del mouse el cual selecciona el elemento clieado, 
 primero verifica y elimina cualquier información previa de un elemento web anteriormente guardado en el local.
 */
-document.addEventListener('mousedown', async function (event) {
+document.addEventListener('mousedown', async function (event) 
+{
+    //obtiene el dom para buscar las coincidencias del xpath (posteriormente)
+    const html = document.documentElement.outerHTML;
+    chrome.storage.local.set({ 'dom_tem': html }, function () {});
     os = navigator.userAgentData.platform.toLowerCase();
+    
 
     if(os.includes('win') || os.includes('linux'))
     {
@@ -229,11 +303,8 @@ document.addEventListener('mousedown', async function (event) {
             try {
                 const elementInfoString = await cargarDat(event);
                 await guardarDatos(elementInfoString);
-            } catch (error) {
-                console.log('Ocurrió un error en windows:', error);
+            } catch (error) {              
             }
-        }else{
-            console.log("se presiono: "+event.button+" en Windows");
         }
     }else if(os.includes('mac'))
     {
@@ -242,10 +313,8 @@ document.addEventListener('mousedown', async function (event) {
                 const elementInfoString = await cargarDat(event);
                 await guardarDatos(elementInfoString);
             } catch (error) {
-                console.log('Ocurrió un error en mac:', error);
+                
             }
-        }else{
-            console.log("se presiono: "+event.button+" en mac");
         }
     }
     
@@ -345,7 +414,6 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById('saveReg').addEventListener("click", function () { registroUsr(); });
     document.getElementById('checkTerms').addEventListener("change", function () { checkTerms(); });
     document.getElementById('closehakaRegmodal').addEventListener("click", function () { restauracheckProModal(); });
-
 });
 
 /**
@@ -499,22 +567,25 @@ function mensajeHaka()
             getTextLeng('msn_btm').then(text3 => {
                 getTextLeng('msn_faq').then(text4 => {
                     getTextLeng('msn_terms').then(text5 => {
-                        Swal.fire({
-                            
-                            //icon: 'info',
-                            iconHtml: '<img src="IMG/logoMini_.jpg">',
-                            customClass: {
-                                icon: 'no-border'
-                            },
-                            html:
-                                text4+'<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a><br>'+
-                                text2 + ', ' +'<a href="https://www.hakalab.com" id="enlaceHakalab" target="_blank">www.hakalab.com</a><br>'+
-                                '<a href="https://www.hakalab.com/productos/hakapath/terms" style="font-size:11px" id="enlaceHakalabTerms" target="_blank">'+text5+'</a>',
-                            showCloseButton: false,
-                            showCancelButton: false,
-                            focusConfirm: false,
-                            confirmButtonText:
-                                '<i class="fa fa-thumbs-up"></i> ' + text3,
+                        getTextLeng('quienes').then(text6 => {
+                            Swal.fire({
+                                
+                                //icon: 'info',
+                                iconHtml: '<img src="IMG/logoMini_.jpg">',
+                                customClass: {
+                                    icon: 'no-border'
+                                },
+                                html:
+                                    '<p style="font-size:14px">'+text6+'</p>'+
+                                    '<p style="font-size:13px; margin:0px">'+text2 + ', ' +'<a href="https://www.hakalab.com" style="font-size:12px" id="enlaceHakalab" target="_blank">www.hakalab.com</a></p>'+
+                                    '<p style="font-size:12px; margin:0px">'+text4+'<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a></p>'+
+                                    '<p style="font-size:12px; margin:0px"><a href="https://www.hakalab.com/productos/hakapath/terms"  id="enlaceHakalabTerms" target="_blank">'+text5+'</a></p>',
+                                showCloseButton: false,
+                                showCancelButton: false,
+                                focusConfirm: false,
+                                confirmButtonText:
+                                    '<i class="fa fa-thumbs-up"></i> ' + text3,
+                            });
                         });
                     });
                 });
@@ -864,6 +935,25 @@ async function Api_conection(name, mail, business, position) {
       return false;
     }
   }
+
+  function buscarCoincidenciasXPath(htmlString, xpathExpression) 
+  {
+    // Crear un elemento temporal para cargar el HTML
+    var tempElement = document.createElement('div');
+    tempElement.innerHTML = htmlString;
+    var tempDocument = document.implementation.createHTMLDocument('');
+    tempDocument.body.appendChild(tempElement);
+    var resultado = tempDocument.evaluate(xpathExpression, tempDocument, null, XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE, null);
+    var coincidencias = [];
+    for (var i = 0; i < resultado.snapshotLength; i++) {
+        coincidencias.push(resultado.snapshotItem(i));
+    }
+    chrome.storage.local.set({ 'dom_tem': "" }, function () {});
+    return coincidencias.length;
+}
+
+
+  
   
 
 

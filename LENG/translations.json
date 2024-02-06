@@ -13,8 +13,8 @@
     "reg_name": "Nombre",
     "reg_mail": "Email",
     "reg_company": "Empresa",
-    "reg_terms": "Acepto los términos y condiciones.",
-    "reg_terms_link": "Leelos aquí!",
+    "reg_terms": "Acepto los ",
+    "reg_terms_link": "Términos y Condiciones",
     "reg_button": "Registrarme",
     "config_leng_sel": "Lenguaje",
     "msn_hakapath_copy": "Xpath Copiado!",
@@ -40,7 +40,8 @@
     "title_copy": "Copiar Xpath",
     "title_downHist": "Descargar Histórico",
     "title_cleanHis": "Limpiar Histórico",
-    "title_place":"Sin Xpath para mostrar"
+    "title_place":"Sin Xpath para mostrar",
+    "quienes":"Somos una empresa de tecnología que te acompaña continuamente en tus procesos, construyendo valor en tus desafíos tecnológicos con un servicio de excelencia desde la idea hasta concretar tu proyecto."
   },
   "en": {
     "title": "XPath Generator - Haka Lab",
@@ -56,8 +57,8 @@
     "reg_name": "Name",
     "reg_mail": "Email",
     "reg_company": "Company",
-    "reg_terms": "I accept the terms and conditions.",
-    "reg_terms_link": "Read them here!",
+    "reg_terms": "I accept the ",
+    "reg_terms_link": "Terms and Conditions.",
     "reg_button": "Sign up",
     "config_leng_sel": "Language",
     "msn_hakapath_copy": "Xpath Copied!",
@@ -83,6 +84,7 @@
     "title_copy": "Copy Xpath",
     "title_downHist": "Download Historic",
     "title_cleanHis": "Clean Historic",
-    "title_place":"No Xpath to show"
+    "title_place":"No Xpath to show",
+    "quienes":"We are a technology company that continually accompanies you in your processes, building value in your technological challenges with an excellent service from the idea to the completion of your project."
   }
 }

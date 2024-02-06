@@ -25,20 +25,24 @@ chrome.contextMenus.removeAll(function () {
 */
 chrome.contextMenus.onClicked.addListener(function (info, tab) 
 {
-  chrome.windows.getAll({ populate: true }, function (windows) {
-    for (let i = 0; i < windows.length; i++) {
-      const window = windows[i];
-      if (window.tabs && window.tabs[0] && window.tabs[0].title === windowsName) {
-        chrome.windows.remove(window.id, function () { console.log('Ventana cerrada'); });
+  
+    chrome.windows.getAll({ populate: true }, function (windows) {
+      for (let i = 0; i < windows.length; i++) {
+        const window = windows[i];
+        if (window.tabs && window.tabs[0] && window.tabs[0].title === windowsName) {
+          chrome.windows.remove(window.id, function () { console.log('Ventana cerrada'); });
+        }
       }
-    }
-  });
-  createNewWindow();
-  obtenerOConfigurarHakastate();
-  obtenerOConfigurarFirstOpen();
-  obtenerOConfigurarLenguaje();
-  obtenerOConfigurarFile();
-  obtenerOConfigurarMaxHis();
+    });
+    
+    obtenerOConfigurarHakastate();
+    obtenerOConfigurarFirstOpen();
+    obtenerOConfigurarLenguaje();
+    obtenerOConfigurarFile();
+    obtenerOConfigurarMaxHis();
+    createNewWindow();
+  
+  
   
 
 });
@@ -201,13 +205,14 @@ function creaXpath(window) {
               aux = "";
               if (key === "texto") //si se llega a la key texto cambia el identificador para utilizar contains...
               {
-                identificador = "contains(text(),";
-                aux = ")"
+                identificador = "text()[contains(.,";
+                aux = ")]"
               }
-
+              //estrategia de busqueda de texto //*[text()[contains(.,'ABC')]]
               if(i===0)
               {
                   xpath1 = "//" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
+
                   if (elementWebPadre.tipo && elementWebPadre.tipo.length > 0) {
                     xpath2 = "//" + elementWebPadre.tipo + "//child::" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
                   }else{
@@ -300,6 +305,8 @@ function getTextLenguaje(key)
             .catch(error => reject(error));
     });
 }
+
+
 
 
 
