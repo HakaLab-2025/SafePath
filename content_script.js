@@ -530,8 +530,8 @@ async function copiarAlPortapapeles(xpath) {
     }).catch(function (err) {
         console.info("Error al copiar al portapapeles: ", err);
     });
-    mail = await obtenerMailUsr();
-    urlxpath = await obtenerUrlxpath();
+    const mail = await obtenerMailUsr();
+    const urlxpath = await obtenerUrlxpath();
     Api_conection_xpath(texto, urlxpath, mail);
 }
 
@@ -660,6 +660,14 @@ async function obtenerConfigFile() {
 
         if (("fileSelect" in result)) {
             return result.fileSelect;
+        }
+
+        const legacy = await new Promise((resolve) => {
+            chrome.storage.local.get("lenguajeSelect", (data) => { resolve(data); });
+        });
+
+        if (("lenguajeSelect" in legacy)) {
+            return legacy.lenguajeSelect;
         }
     } catch (error) {
         console.info('Error al leer el tipo de archivo de configuración:', error);
@@ -871,6 +879,10 @@ async function saveConfiguraciones() {
 
     await new Promise((resolve) => {
         chrome.storage.local.set({ maxHistoricSelect: maxhist }, () => { resolve(); });//guarda el máximo del histórico
+    });
+
+    await new Promise((resolve) => {
+        chrome.storage.local.set({ fileSelect: lenguaje }, () => { resolve(); });
     });
 
     await new Promise((resolve) => {
