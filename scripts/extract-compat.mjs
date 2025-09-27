@@ -8,7 +8,20 @@ const require = createRequire(import.meta.url);
 
 // Cargas robustas (evitan assert { type: "json" } y cambios de empaquetado)
 const bcd = require("@mdn/browser-compat-data"); // objeto grande
-let wf = require("web-features");                // puede variar según versión
+
+async function loadWebFeatures() {
+  try {
+    return require("web-features");
+  } catch (error) {
+    if (error?.code === "ERR_REQUIRE_ESM") {
+      const mod = await import("web-features");
+      return mod?.default ?? mod;
+    }
+    throw error;
+  }
+}
+
+const wf = await loadWebFeatures();               // puede variar según versión
 
 // --- Normalizador de web-features ---
 function normalizeWebFeatures(mod) {

@@ -73,13 +73,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                     chrome.storage.local.get(["dom_tem"], function (result) {
                         if (!chrome.runtime.lastError) {
                             const dom = result.dom_tem;
-                            numero = buscarCoincidenciasGeneric(dom, message.value);
-                            let color = "success"
+                            const numero = buscarCoincidenciasGeneric(dom, message.value);
+                            let color = "success";
                             if (numero > 1) {
                                 color = "danger";
                             } else if (numero === 0) {
                                 color = "info";
-                                base = element.value;
+                                const base = element.value;
                                 element.value = base + " (sugerido para mejora)";
                             }
                             if (actionsMap[message.action] === "xpath1") {
@@ -99,13 +99,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                     chrome.storage.local.get(["dom_tem"], function (result) {
                         if (!chrome.runtime.lastError) {
                             const dom = result.dom_tem;
-                            numero = buscarCoincidenciasGeneric(dom, message.value);
-                            let color = "success"
+                            const numero = buscarCoincidenciasGeneric(dom, message.value);
+                            let color = "success";
                             if (numero > 1) {
                                 color = "danger";
                             } else if (numero === 0) {
                                 color = "info";
-                                base = element.value;
+                                const base = element.value;
                                 element.value = base + " (sugerido para mejora)";
                             }
 
@@ -699,7 +699,7 @@ function mensajeHaka() {
                             Swal.fire({
 
                                 //icon: 'info',
-                                iconHtml: '<img src="IMG/logoMini_.jpg">',
+                                iconHtml: '<img src="IMG/LogoMini_.jpg">',
                                 customClass: {
                                     icon: 'no-border'
                                 },
