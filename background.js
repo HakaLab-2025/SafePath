@@ -7,6 +7,183 @@ var firstOpen = 0;
 const urlLenguaje = chrome.runtime.getURL('LENG//translations.json');
 
 // -----------------------------------------------------------------------------
+// Estado centralizado del elemento capturado por pestaña
+// -----------------------------------------------------------------------------
+const CAPTURE_KEY_PREFIX = 'hakapath:capture:';
+const captureStore = chrome.storage.session ?? chrome.storage.local;
+const capturedElements = new Map();
+
+function captureKey(tabId) {
+  return `${CAPTURE_KEY_PREFIX}${tabId}`;
+}
+
+function storageHelpers(store) {
+  return {
+    async get(key) {
+      return new Promise((resolve) => {
+        store.get(key, (result) => {
+          resolve(result?.[key]);
+        });
+      });
+    },
+    async set(key, value) {
+      return new Promise((resolve, reject) => {
+        store.set({ [key]: value }, () => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve();
+          }
+        });
+      });
+    },
+    async remove(key) {
+      return new Promise((resolve) => {
+        store.remove(key, () => {
+          resolve();
+        });
+      });
+    }
+  };
+}
+
+const captureStorage = storageHelpers(captureStore);
+
+async function fetchLegacyCaptureFromStorage() {
+  return new Promise((resolve) => {
+    try {
+      chrome.storage.local.get(["elementoWeb", "elementoWebPadre", "dom_tem", "urlxpath"], (result) => {
+        if (chrome.runtime.lastError) {
+          resolve(null);
+          return;
+        }
+
+        if (!result || (!result.elementoWeb && !result.elementoWebPadre)) {
+          resolve(null);
+          return;
+        }
+
+        resolve({
+          elementoWeb: result.elementoWeb,
+          elementoWebPadre: result.elementoWebPadre,
+          domSnapshot: result.dom_tem || "",
+          sourceUrl: result.urlxpath || "",
+        });
+      });
+    } catch (_error) {
+      resolve(null);
+    }
+  });
+}
+
+async function hydrateLegacyCapture(tabId) {
+  const legacy = await fetchLegacyCaptureFromStorage();
+  if (!legacy) {
+    return null;
+  }
+
+  const payload = {
+    elementoWeb: normalizeCapturedValue(legacy.elementoWeb, {}),
+    elementoWebPadre: normalizeCapturedValue(legacy.elementoWebPadre, {}),
+    domSnapshot: legacy.domSnapshot || "",
+    sourceUrl: legacy.sourceUrl || "",
+    capturedAt: Date.now(),
+  };
+
+  if (Object.keys(payload.elementoWeb || {}).length === 0) {
+    return null;
+  }
+
+  await setCapturedContext(tabId, payload);
+
+  try {
+    chrome.storage.local.remove(["elementoWeb", "elementoWebPadre", "dom_tem"]);
+  } catch (_error) {
+    // Ignorar errores de limpieza
+  }
+
+  return payload;
+}
+
+async function loadCapturedContext(tabId) {
+  if (typeof tabId !== 'number') return null;
+  const captured = await getCapturedContext(tabId);
+  if (captured && captured.elementoWeb) {
+    return captured;
+  }
+  return hydrateLegacyCapture(tabId);
+}
+
+function sendMessageToTab(tabId, message) {
+  if (typeof tabId !== 'number') return;
+  try {
+    chrome.tabs.sendMessage(tabId, message, () => {
+      if (chrome.runtime.lastError) {
+        console.debug('No se pudo enviar mensaje al tab', tabId, chrome.runtime.lastError.message);
+      }
+    });
+  } catch (error) {
+    console.debug('Error al enviar mensaje al tab', tabId, error);
+  }
+}
+
+async function setCapturedContext(tabId, payload) {
+  if (typeof tabId !== 'number' || !payload || typeof payload !== 'object') return;
+  capturedElements.set(tabId, payload);
+  try {
+    await captureStorage.set(captureKey(tabId), payload);
+  } catch (error) {
+    console.error('No se pudo persistir el contexto capturado:', error);
+  }
+}
+
+async function getCapturedContext(tabId) {
+  if (typeof tabId !== 'number') return null;
+  if (capturedElements.has(tabId)) {
+    return capturedElements.get(tabId);
+  }
+  try {
+    const stored = await captureStorage.get(captureKey(tabId));
+    if (stored) {
+      capturedElements.set(tabId, stored);
+    }
+    return stored || null;
+  } catch (error) {
+    console.error('No se pudo leer el contexto capturado:', error);
+    return null;
+  }
+}
+
+async function clearCapturedContext(tabId) {
+  if (typeof tabId !== 'number') return;
+  capturedElements.delete(tabId);
+  try {
+    await captureStorage.remove(captureKey(tabId));
+  } catch (error) {
+    console.warn('No se pudo limpiar el contexto capturado:', error);
+  }
+}
+
+function normalizeCapturedValue(value, fallback = {}) {
+  if (!value) return fallback;
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch (_err) {
+      return fallback;
+    }
+  }
+  if (typeof value === 'object') {
+    return value;
+  }
+  return fallback;
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  clearCapturedContext(tabId);
+});
+
+// -----------------------------------------------------------------------------
 // Context menu
 // -----------------------------------------------------------------------------
 chrome.contextMenus.removeAll(function () {
@@ -171,52 +348,37 @@ async function creaXpath(createdWin, sourceTabId, targetTabId) {
   try {
     if (!targetTabId) return;
 
-    // SOLICITA el elemento al content_script de la pestaña de origen
     if (!sourceTabId) {
-      console.warn('No hay sourceTabId; no se puede solicitar elementoWeb');
+      console.warn('No hay sourceTabId; no se puede generar el elemento capturado');
+      return;
+    }
+    const captured = await loadCapturedContext(sourceTabId);
+    if (!captured || !captured.elementoWeb) {
+      sendMessageToTab(targetTabId, { action: "errorWebelement" });
       return;
     }
 
-    chrome.tabs.sendMessage(sourceTabId, { action: "getElementoWeb" }, async function (response) {
-      let xpath1 = "", xpath2 = "", xpath3 = "", xpath4 = "";
-      let elementWeb = null, elementWebPadre = null;
+    const elementRaw = captured?.elementoWeb;
+    const elementParentRaw = captured?.elementoWebPadre;
 
-      try {
-        // La respuesta puede venir como objeto {elementoWeb, elementoWebPadre} con strings JSON,
-        // o (legacy) como string con el JSON de elemento(s).
-        let res = response;
-        if (typeof res === "string") {
-          try { res = JSON.parse(res); } catch { /* ignore */ }
-        }
-        if (res && typeof res === "object") {
-          if (typeof res.elementoWeb === "string") {
-            elementWeb = JSON.parse(res.elementoWeb);
-          } else {
-            elementWeb = res.elementoWeb;
-          }
-          if (typeof res.elementoWebPadre === "string") {
-            elementWebPadre = JSON.parse(res.elementoWebPadre);
-          } else {
-            elementWebPadre = res.elementoWebPadre || {};
-          }
-        } else {
-          // Compat vieja: directamente JSON strings
-          elementWeb = JSON.parse(response.elementoWeb);
-          elementWebPadre = JSON.parse(response.elementoWebPadre);
-        }
-      } catch (error) {
-        console.info(error);
-        chrome.tabs.sendMessage(targetTabId, { action: "errorWebelement" }); // notifica en popup
-        return;
+    let elementWeb = normalizeCapturedValue(elementRaw, {});
+    let elementWebPadre = normalizeCapturedValue(elementParentRaw, {});
+    let xpath1 = "";
+    let xpath2 = "";
+    let xpath3 = "";
+    let xpath4 = "";
+
+    try {
+      if (!elementWeb || Object.keys(elementWeb).length === 0) {
+        throw new Error('Elemento web vacío');
       }
 
-      // Construcción XPaths por defecto
       let i = 0;
       for (const key in elementWeb) {
-        if (elementWeb[key]?.length > 0) {
+        if (Object.prototype.hasOwnProperty.call(elementWeb, key) && elementWeb[key]?.length > 0) {
           let identificador = "@" + key + "=";
           let aux = "";
-          if (key === "texto") { identificador = "text()[contains(.,", aux = ")]"; }
+          if (key === "texto") { identificador = "text()[contains(.,"; aux = ")]"; }
 
           if (i === 0) {
             xpath1 = "//" + elementWeb.tipo + "[" + identificador + "'" + elementWeb[key] + "'" + aux + "]";
@@ -237,52 +399,61 @@ async function creaXpath(createdWin, sourceTabId, targetTabId) {
           }
         }
       }
+    } catch (error) {
+      console.info('No fue posible construir los selectores base:', error);
+      sendMessageToTab(targetTabId, { action: "errorWebelement" });
+      return;
+    }
 
-      // Inicialización UI popup (idioma, estado, first open)
-      chrome.tabs.sendMessage(targetTabId, { action: "setIdioma" }, function () { });
-      chrome.tabs.sendMessage(targetTabId, { action: "setHakaState", value: hakastateId });
-      chrome.tabs.sendMessage(targetTabId, { action: "firstOpen", value: firstOpen });
+    // Inicialización UI popup (idioma, estado, first open)
+    sendMessageToTab(targetTabId, { action: "setIdioma" });
+    sendMessageToTab(targetTabId, { action: "setHakaState", value: hakastateId });
+    sendMessageToTab(targetTabId, { action: "firstOpen", value: firstOpen });
 
-      // Modo CSS ON/OFF
-      const { cssMode } = await chrome.storage.sync.get({ cssMode: false });
-      if (cssMode) {
-        const cssCandidates = buildCssCandidates(elementWeb, elementWebPadre || {});
-        const c1 = cssCandidates[0];
-        const c2 = cssCandidates[1];
-        const c3 = cssCandidates[2]; // Chrome-OK
-        const c4 = cssCandidates[3]; // :has() -> Limited
+    const capturePayload = {
+      domSnapshot: captured.domSnapshot || "",
+      sourceUrl: captured.sourceUrl || "",
+      tabId: sourceTabId,
+      capturedAt: captured.capturedAt || Date.now(),
+    };
+    sendMessageToTab(targetTabId, { action: "setCaptureContext", payload: capturePayload });
 
-        xpath1 = "css=" + c1;
-        xpath2 = "css=" + c2;
-        xpath3 = "css=" + c3;
-        xpath4 = "css=" + c4;
+    // Modo CSS ON/OFF
+    const { cssMode } = await chrome.storage.sync.get({ cssMode: false });
+    if (cssMode) {
+      const cssCandidates = buildCssCandidates(elementWeb, elementWebPadre || {});
+      const c1 = cssCandidates[0];
+      const c2 = cssCandidates[1];
+      const c3 = cssCandidates[2];
+      const c4 = cssCandidates[3];
 
-        // Notificar al popup (UI) para que pinte badges y valores
-        chrome.runtime.sendMessage({
-          type: "HakaPath.cssCandidates",
-          payload: {
-            c1: "css=" + c1,
-            c2: "css=" + c2,
-            c3: "css=" + c3,
-            c4: "css=" + c4,
-            cssMode: true
-          }
-        });
-      } else {
-        // Reset de UI a modo XPath
-        chrome.runtime.sendMessage({
-          type: "HakaPath.cssCandidates",
-          payload: { cssMode: false }
-        });
-      }
+      xpath1 = "css=" + c1;
+      xpath2 = "css=" + c2;
+      xpath3 = "css=" + c3;
+      xpath4 = "css=" + c4;
 
-      // Escribir valores en los inputs del popup (lo recibe el script del popup)
-      chrome.tabs.sendMessage(targetTabId, { action: "setXpathValue1", value: xpath1 });
-      chrome.tabs.sendMessage(targetTabId, { action: "setXpathValue2", value: xpath2 });
-      chrome.tabs.sendMessage(targetTabId, { action: "setXpathValue3", value: xpath3 });
-      chrome.tabs.sendMessage(targetTabId, { action: "setXpathValue4", value: xpath4 });
-      chrome.tabs.sendMessage(targetTabId, { action: "setHistorico" });
-    });
+      chrome.runtime.sendMessage({
+        type: "HakaPath.cssCandidates",
+        payload: {
+          c1: "css=" + c1,
+          c2: "css=" + c2,
+          c3: "css=" + c3,
+          c4: "css=" + c4,
+          cssMode: true
+        }
+      });
+    } else {
+      chrome.runtime.sendMessage({
+        type: "HakaPath.cssCandidates",
+        payload: { cssMode: false }
+      });
+    }
+
+    sendMessageToTab(targetTabId, { action: "setXpathValue1", value: xpath1 });
+    sendMessageToTab(targetTabId, { action: "setXpathValue2", value: xpath2 });
+    sendMessageToTab(targetTabId, { action: "setXpathValue3", value: xpath3 });
+    sendMessageToTab(targetTabId, { action: "setXpathValue4", value: xpath4 });
+    sendMessageToTab(targetTabId, { action: "setHistorico" });
   } catch (error) {
     console.info('Error al crear el xpath:', error);
   }
@@ -291,31 +462,92 @@ async function creaXpath(createdWin, sourceTabId, targetTabId) {
 // -----------------------------------------------------------------------------
 // Mensajes desde content_script para guardar/eliminar en storage
 // -----------------------------------------------------------------------------
-chrome.runtime.onMessage.addListener(function (message, _sender, sendResponse) {
-  if (message.action === "guardarDatos") {
-    try {
-      chrome.storage.local.set(message.datos, function () {
-        if (chrome.runtime.lastError) {
-          sendResponse({ success: false, error: chrome.runtime.lastError });
-        } else {
-          sendResponse({ success: true });
-        }
-      });
-      return true; // mantener el canal abierto para la respuesta async
-    } catch (error) {
-      console.error('Error al guardar los datos en el storage:', error);
+chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+  if (message.action === "HakaPath.captureElement") {
+    const tabId = sender?.tab?.id ?? message.tabId;
+    if (typeof tabId !== 'number') {
+      sendResponse({ success: false, error: 'TAB_ID_MISSING' });
+      return true;
     }
 
-  } else if (message.action === "eliminarDatos") {
-    try {
-      chrome.storage.local.remove("elementoWeb", function () {
-        sendResponse({ message: "Datos eliminados" });
-      });
-      return true; // mantener el canal abierto para la respuesta async
-    } catch (error) {
-      sendResponse(2);
-      console.error('Error al eliminar datos preexistentes:', error);
+    const payload = {
+      elementoWeb: normalizeCapturedValue(message.payload?.elementoWeb),
+      elementoWebPadre: normalizeCapturedValue(message.payload?.elementoWebPadre),
+      domSnapshot: message.payload?.domSnapshot || "",
+      sourceUrl: message.payload?.sourceUrl || "",
+      capturedAt: message.payload?.capturedAt || Date.now(),
+    };
+
+    if (!payload.elementoWeb || Object.keys(payload.elementoWeb).length === 0) {
+      sendResponse({ success: false, error: 'CAPTURE_EMPTY' });
+      return true;
     }
+
+    setCapturedContext(tabId, payload)
+      .then(() => {
+        sendResponse({ success: true });
+      })
+      .catch((error) => {
+        console.error('No se pudo guardar el contexto capturado:', error);
+        sendResponse({ success: false, error: error.message });
+      });
+    return true;
+  }
+
+  if (message.action === "HakaPath.getCapturedElement") {
+    const requestedTabId = typeof message.tabId === 'number' ? message.tabId : sender?.tab?.id;
+    if (typeof requestedTabId !== 'number') {
+      sendResponse({ success: false, error: 'TAB_ID_MISSING' });
+      return true;
+    }
+
+    getCapturedContext(requestedTabId)
+      .then((payload) => {
+        sendResponse({ success: true, payload: payload || null });
+      })
+      .catch((error) => {
+        sendResponse({ success: false, error: error.message });
+      });
+    return true;
+  }
+
+  if (message.action === "guardarDatos") {
+    // Compatibilidad retro: utiliza el flujo centralizado pero acepta el formato anterior.
+    const tabId = sender?.tab?.id ?? message.tabId;
+    const raw = message.datos?.elementoWeb;
+    if (typeof tabId !== 'number' || !raw) {
+      sendResponse({ success: false, error: 'INVALID_DATA' });
+      return true;
+    }
+
+    const legacy = normalizeCapturedValue(raw, {});
+    const payload = {
+      elementoWeb: normalizeCapturedValue(legacy?.elementoWeb, legacy),
+      elementoWebPadre: normalizeCapturedValue(legacy?.elementoWebPadre, {}),
+      domSnapshot: legacy.domSnapshot || "",
+      sourceUrl: legacy.sourceUrl || "",
+      capturedAt: Date.now(),
+    };
+
+    if (!payload.elementoWeb || Object.keys(payload.elementoWeb).length === 0) {
+      sendResponse({ success: false, error: 'LEGACY_EMPTY' });
+      return true;
+    }
+
+    setCapturedContext(tabId, payload)
+      .then(() => sendResponse({ success: true }))
+      .catch((error) => {
+        console.error('No se pudo guardar el contexto legacy:', error);
+        sendResponse({ success: false, error: error.message });
+      });
+    return true;
+  }
+
+  if (message.action === "eliminarDatos") {
+    const tabId = sender?.tab?.id ?? message.tabId;
+    clearCapturedContext(tabId);
+    sendResponse({ message: "Datos eliminados" });
+    return true;
   }
 });
 

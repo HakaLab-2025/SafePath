@@ -9,6 +9,14 @@ const xpathsInp = ['xpath1', 'xpath2', 'xpath3', 'xpath4'];
 const habDesh = ['downloadHis', 'eraseHis', 'selLenguajeWE', 'maxHist'];
 const hakamsg = "Creado en (Created in) www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
 const urlLeng = chrome.runtime.getURL('LENG//translations.json');
+const isExtensionPage = window.location.protocol === 'chrome-extension:';
+let currentDomSnapshot = '';
+let currentCaptureContext = {
+    domSnapshot: '',
+    sourceUrl: '',
+    tabId: null,
+    capturedAt: null,
+};
 
 // ==== HakaPath: helpers de compat Chrome (PEGAR AL INICIO) ====
 function chromeMajor() {
@@ -67,60 +75,43 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             const elementId = actionsMap[message.action];
             const element = document.getElementById(elementId);
             if (element) {
-                if (window.statusHaka === '0' && message.action === "setXpathValue1") { //status 0 es version lite
-                    element.value = message.value;
-                    //para setear la cantidad de veces que se encontró el xpath en el dom
-                    chrome.storage.local.get(["dom_tem"], function (result) {
-                        if (!chrome.runtime.lastError) {
-                            const dom = result.dom_tem;
-                            const numero = buscarCoincidenciasGeneric(dom, message.value);
-                            let color = "success";
-                            if (numero > 1) {
-                                color = "danger";
-                            } else if (numero === 0) {
-                                color = "info";
-                                const base = element.value;
-                                element.value = base + " (sugerido para mejora)";
-                            }
-                            if (actionsMap[message.action] === "xpath1") {
-                                document.getElementById('btnCantRes1').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                            }
+                const actualizarBadge = () => {
+                    if (!message.value) return;
+                    const dom = currentDomSnapshot;
+                    const numero = dom ? buscarCoincidenciasGeneric(dom, message.value) : 0;
+                    let color = "success";
+                    if (numero > 1) {
+                        color = "danger";
+                    } else if (numero === 0) {
+                        color = "info";
+                        if (element.value && !element.value.includes('(sugerido para mejora)')) {
+                            element.value = element.value + " (sugerido para mejora)";
                         }
-                    });
+                    }
+
+                    if (actionsMap[message.action] === "xpath1") {
+                        document.getElementById('btnCantRes1').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                    } else if (actionsMap[message.action] === "xpath2") {
+                        document.getElementById('btnCantRes2').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                    } else if (actionsMap[message.action] === "xpath3") {
+                        document.getElementById('btnCantRes3').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                    } else if (actionsMap[message.action] === "xpath4") {
+                        document.getElementById('btnCantRes4').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                    }
+                };
+
+                if (window.statusHaka === '0' && message.action === "setXpathValue1") {
+                    element.value = message.value;
+                    actualizarBadge();
 
                 } else if (window.statusHaka === '1') {
                     element.value = message.value;
 
                     if (message.action === "setXpathValue1") {
                         agregarAlHistorialXpath(message.value + "").catch(() => {/* contexto cerrado: ignorar */ });
-
                     }
-                    //para setear la cantidad de veces que se encontró el xpath en el dom
-                    chrome.storage.local.get(["dom_tem"], function (result) {
-                        if (!chrome.runtime.lastError) {
-                            const dom = result.dom_tem;
-                            const numero = buscarCoincidenciasGeneric(dom, message.value);
-                            let color = "success";
-                            if (numero > 1) {
-                                color = "danger";
-                            } else if (numero === 0) {
-                                color = "info";
-                                const base = element.value;
-                                element.value = base + " (sugerido para mejora)";
-                            }
 
-                            if (actionsMap[message.action] === "xpath1") {
-                                document.getElementById('btnCantRes1').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                            } else if (actionsMap[message.action] === "xpath2") {
-                                document.getElementById('btnCantRes2').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                            } else if (actionsMap[message.action] === "xpath3") {
-                                document.getElementById('btnCantRes3').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                            } if (actionsMap[message.action] === "xpath4") {
-                                document.getElementById('btnCantRes4').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                            }
-
-                        }
-                    });
+                    actualizarBadge();
 
                     document.getElementById('pom_switch').disabled = false;
                     document.getElementById('textoArea_POM').disabled = true;
@@ -138,20 +129,16 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             sendResponse(1);
             console.info('Error al añadir el segundo xpath al historico');
         }
-    } else if (message.action === "getElementoWeb") {
-        try {
-            chrome.storage.local.get(["elementoWeb"], function (result) {
-                if (chrome.runtime.lastError) {
-                    sendResponse(valoresRecuperados);
-                } else {
-                    const valoresRecuperados = result.elementoWeb;
-                    sendResponse(valoresRecuperados);
-                }
-            });
-            return true;
-        } catch (error) {
-            sendResponse(2);
-        }
+    } else if (message.action === "setCaptureContext") {
+        currentDomSnapshot = message?.payload?.domSnapshot || '';
+        currentCaptureContext = {
+            domSnapshot: currentDomSnapshot,
+            sourceUrl: message?.payload?.sourceUrl || '',
+            tabId: typeof message?.payload?.tabId === 'number' ? message.payload.tabId : null,
+            capturedAt: message?.payload?.capturedAt || null,
+        };
+        sendResponse(1);
+        return true;
     } else if (message.action === "setHistorico") {
         try {
             const textarea = document.getElementById('textoArea');
@@ -323,30 +310,40 @@ Controla el evento derecho del mouse el cual selecciona el elemento clieado,
 primero verifica y elimina cualquier información previa de un elemento web anteriormente guardado en el local.
 */
 document.addEventListener('mousedown', async function (event) {
-    //obtiene el dom para buscar las coincidencias del xpath (posteriormente)
-    const html = document.documentElement.outerHTML;
-    chrome.storage.local.set({ 'dom_tem': html }, function () { });
-    const os = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
-
-    if (os.includes('win') || os.includes('linux')) {
-        if (event.button === 2) {
-            try {
-                const elementInfoString = await cargarDat(event);
-                await guardarDatos(elementInfoString);
-            } catch (error) {
-            }
-        }
-    } else if (os.includes('mac')) {
-        if (event.button === 2 || event.button === 0 || event.button === 1) {
-            try {
-                const elementInfoString = await cargarDat(event);
-                await guardarDatos(elementInfoString);
-            } catch (error) {
-
-            }
-        }
+    if (isExtensionPage) {
+        return;
     }
 
+    const os = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
+    const isWindowsOrLinux = os.includes('win') || os.includes('linux');
+    const isMac = os.includes('mac');
+    const isRightButton = event.button === 2;
+    const shouldCapture = (isWindowsOrLinux && isRightButton) || (isMac && (isRightButton || event.button === 0 || event.button === 1));
+
+    if (!shouldCapture) {
+        return;
+    }
+
+    try {
+        const capture = cargarDat(event);
+        if (!capture) {
+            return;
+        }
+
+        const payload = {
+            elementoWeb: capture.elementoWeb,
+            elementoWebPadre: capture.elementoWebPadre,
+            domSnapshot: document.documentElement.outerHTML,
+            sourceUrl: window.location.href,
+            capturedAt: Date.now(),
+        };
+
+        await registrarElemento(payload);
+    } catch (error) {
+        if (error !== 'CAPTURE_EMPTY' && error !== 'LEGACY_EMPTY') {
+            console.info('No se pudo registrar el elemento capturado:', error);
+        }
+    }
 });
 
 
@@ -355,68 +352,68 @@ document.addEventListener('mousedown', async function (event) {
 Retorna el objeto con los json que contienen la informacion del elemento web seleccionado con el click, 
 tambien se añade la información del nodo padre (parentNode).
 */
-async function cargarDat(event) {
-    return new Promise((resolve) => {
-        var elementoWeb = event.target;
-        var elementoWebPadre = elementoWeb.parentNode
+function cargarDat(event) {
+    const elementoWeb = event?.target;
+    if (!(elementoWeb instanceof Element)) {
+        return null;
+    }
 
-        var elementInfo = {
-            texto: '',
-            id: elementoWeb.id,
-            title: elementoWeb.title,
-            name: elementoWeb.name,
-            for: elementoWeb.for,
-            alt: elementoWeb.alt,
-            url: elementoWeb.url,
-            role: elementoWeb.role,
-            class: elementoWeb.className,
-            tipo: elementoWeb.tagName.toLowerCase()
-        };
-        try {
-            elementInfo.texto = (elementoWeb.textContent).trim();
-        } catch (error) {
-            elementInfo.texto = '';
-        }
+    const elementInfo = {
+        texto: '',
+        id: elementoWeb.id || '',
+        title: elementoWeb.title || '',
+        name: elementoWeb.name || '',
+        for: elementoWeb.getAttribute?.('for') || '',
+        alt: elementoWeb.alt || '',
+        url: elementoWeb.getAttribute?.('href') || elementoWeb.url || '',
+        role: elementoWeb.getAttribute?.('role') || elementoWeb.role || '',
+        class: elementoWeb.className || '',
+        tipo: (elementoWeb.tagName || '').toLowerCase()
+    };
 
-        var elementParentInfo = {
-            id: elementoWebPadre.id,
-            name: elementoWebPadre.name,
-            title: elementoWebPadre.title,
-            for: elementoWebPadre.for,
-            texto: '',
-            role: elementoWebPadre.role,
-            tipo: elementoWebPadre.tagName.toLowerCase()
-        }
+    try {
+        elementInfo.texto = (elementoWeb.textContent || '').trim();
+    } catch (error) {
+        elementInfo.texto = '';
+    }
+
+    const elementoWebPadre = elementoWeb.parentNode instanceof Element ? elementoWeb.parentNode : null;
+    const elementParentInfo = elementoWebPadre ? {
+        id: elementoWebPadre.id || '',
+        name: elementoWebPadre.name || '',
+        title: elementoWebPadre.title || '',
+        for: elementoWebPadre.getAttribute?.('for') || '',
+        texto: '',
+        role: elementoWebPadre.getAttribute?.('role') || elementoWebPadre.role || '',
+        tipo: (elementoWebPadre.tagName || '').toLowerCase()
+    } : {};
+
+    if (elementParentInfo.tipo) {
         try {
-            elementParentInfo.texto = (elementoWebPadre.textContent).trim();
+            elementParentInfo.texto = (elementoWebPadre.textContent || '').trim();
         } catch (error) {
             elementParentInfo.texto = '';
         }
-        /*1.4 obtiene la URL*/
-        var currentUrl = window.location.href;
-        try { chrome.storage.local.set({ urlxpath: currentUrl }, function () { }); } catch (error) { }
+    }
 
-        var elementInfoString = JSON.stringify(elementInfo);
-        var elementParentInfoString = JSON.stringify(elementParentInfo);
-
-        var objetosContenedor = {
-            elementoWeb: elementInfoString,
-            elementoWebPadre: elementParentInfoString
-        };
-
-        resolve(objetosContenedor);
-    });
+    return {
+        elementoWeb: elementInfo,
+        elementoWebPadre: elementParentInfo
+    };
 }
 
 
-async function guardarDatos(elementInfoString) {
+async function registrarElemento(payload) {
     return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ action: "guardarDatos", datos: { "elementoWeb": elementInfoString } }, function (response) {
+        chrome.runtime.sendMessage({ action: "HakaPath.captureElement", payload }, function (response) {
             if (chrome.runtime.lastError) {
-                const errorMessage = 'Error al guardar los datos del elemento web: ' + chrome.runtime.lastError.message;
-                reject(errorMessage);
-            } else {
+                reject('Error al guardar los datos del elemento web: ' + chrome.runtime.lastError.message);
+                return;
+            }
+            if (response?.success) {
                 resolve('Datos guardados correctamente');
+            } else {
+                reject(response?.error || 'No se pudo guardar el contexto capturado');
             }
         });
     });
@@ -1105,7 +1102,6 @@ function buscarCoincidenciasXPath(htmlString, xpathExpression) {
     for (var i = 0; i < resultado.snapshotLength; i++) {
         coincidencias.push(resultado.snapshotItem(i));
     }
-    chrome.storage.local.set({ 'dom_tem': "" }, function () { });
     return coincidencias.length;
 }
 
@@ -1149,19 +1145,23 @@ async function obtenerMailUsr() {
 
 
 async function obtenerUrlxpath() {
+    if (currentCaptureContext.sourceUrl) {
+        return currentCaptureContext.sourceUrl;
+    }
+
     try {
         const result = await new Promise((resolve) => {
-            chrome.storage.local.get("urlxpath", (result) => { resolve(result); });
+            chrome.storage.local.get("urlxpath", (data) => { resolve(data); });
         });
 
         if (("urlxpath" in result)) {
             return result.urlxpath;
-        } else {
-            return "Localhost";
         }
     } catch (error) {
-        return "Localhost";
+        // Ignorar y continuar con el valor por defecto
     }
+
+    return "Localhost";
 }
 
 function _gT() {
