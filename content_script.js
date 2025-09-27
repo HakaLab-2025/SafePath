@@ -655,17 +655,17 @@ async function deleteHistorico() {
 async function obtenerConfigFile() {
     try {
         const result = await new Promise((resolve) => {
-            chrome.storage.local.get("lenguajeSelect", (result) => { resolve(result); });
+            chrome.storage.local.get("fileSelect", (data) => { resolve(data); });
         });
 
-        if (("lenguajeSelect" in result)) {
-            return result.lenguajeSelect;
-        } else {
-            return "Txt";
+        if (("fileSelect" in result)) {
+            return result.fileSelect;
         }
     } catch (error) {
-        return "Txt";
+        console.info('Error al leer el tipo de archivo de configuración:', error);
     }
+
+    return "Txt";
 }
 
 
@@ -674,51 +674,40 @@ async function obtenerConfigFile() {
  * Por defecto siempre intentará descargalo como TXT en caso de errores.
  */
 async function downloadHistorico() {
-    let typeFile = await obtenerConfigFile();
+    const typeFile = await obtenerConfigFile();
     let extensionFile = 'txt';
-    if (typeFile === 'Python') {
-        extensionFile = 'py';
-    } else if (typeFile === 'Java') {
-        extensionFile = 'class';
-    } else if (typeFile === 'Javascript') {
-        extensionFile = 'js';
-    } else if (typeFile === 'C#') {
-        extensionFile = 'cs';
+    let templateHeader = '';
+    let templateFooter = '';
+
+    switch (typeFile) {
+        case 'Python':
+            extensionFile = 'py';
+            templateHeader = "from selenium.webdriver.common.by import By\n\nclass PageModel:\n\n  def __init__(self, browser):\n    self.browser = browser\n\n";
+            break;
+        case 'Java':
+            extensionFile = 'java';
+            templateHeader = "package com.hakalab.pom;\n\nimport org.openqa.selenium.By;\nimport org.openqa.selenium.WebDriver;\n\npublic class PageModel {\n\n  private final WebDriver driver;\n\n  public PageModel(WebDriver driver) {\n    this.driver = driver;\n  }\n\n";
+            templateFooter = "}\n";
+            break;
+        case 'Javascript':
+            extensionFile = 'js';
+            templateHeader = "// Example class for selenium\n\nconst { By } = require('selenium-webdriver');\n\nclass PageModel {\n  constructor(driver) {\n    this.driver = driver;\n  }\n\n";
+            templateFooter = "}\n\nmodule.exports = PageModel;\n";
+            break;
+        case 'C#':
+            extensionFile = 'cs';
+            templateHeader = "using OpenQA.Selenium;\n\nnamespace YourNamespace.Pages\n{\n  public class PageModel\n  {\n    private readonly IWebDriver _driver;\n\n    public PageModel(IWebDriver driver)\n    {\n      _driver = driver;\n    }\n\n";
+            templateFooter = "  }\n}\n";
+            break;
+        default:
+            extensionFile = 'txt';
     }
 
     let activate = document.getElementById('pom_switch');
     let hist = '';
     if (activate.checked) {
-        if (typeFile === 'Python') {
-            hist = "from selenium.webdriver.common.by import By\n\n" +
-                "class PageModel:\n\n" +
-                "  def __init__(self, browser):\n" +
-                "    self.browser = browser\n\n"
-            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
-        } else if (typeFile === 'Java') {
-            hist = "package com.hakalab.pom;\n\n" +
-                "import org.openqa.selenium.By;\n" +
-                "import org.openqa.selenium.WebDriver;\n\n" +
-                "public class PageModel{\n\n"
-
-            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
-            hist = hist + "\n}"
-        } else if (typeFile === 'C#') {
-            hist = "const { Builder, By, until } = require('selenium-webdriver');\n\n" +
-                "namespace YourNamespace.Pages\n{\n" +
-                "  public class LoginPage\n{\n" +
-                "  private readonly IWebDriver _driver;\n\n"
-
-            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
-            hist = hist + "\n}\n}"
-        } else if (typeFile === 'Javascript') {
-            hist = "//Example class for selenium\n\n" +
-                "const { By } = require('selenium-webdriver');\n\n" +
-                "class LoginPage{\n\n" +
-                "  constructor(driver) {\n";
-            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
-            hist = hist + "  \n}\n}"
-        }
+        const pomContent = document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
+        hist = templateHeader + pomContent + templateFooter;
     } else {
         hist = document.getElementById('textoArea').value;
     }
@@ -948,7 +937,7 @@ async function registroUsr() {
     if (checkbox.checked) {
         if (nombre.length > 2 && mail.length > 0 && validarCorreoElectronico(mail)) {
 
-            resp = await Api_conection(nombre, mail, ocupacion);
+            const resp = await Api_conection(nombre, mail, ocupacion);
 
             if (resp) {
                 $('#hakaRegmodal').modal('hide');

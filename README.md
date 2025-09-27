@@ -146,7 +146,6 @@ Asegúrate de tener Chromium instalado (`npx playwright install chromium`).
 
 ## Roadmap
 
-- Completar migración a `chrome.i18n` y traducir los textos nuevos (CSS mode, POM).
 - Ajustar exportación Java a `.java` y revisar plantillas de POM para todos los lenguajes.
 - Añadir controles UI para habilitar/deshabilitar telemetría Supabase.
 - Automatizar validaciones extra (ej. integración Baseline vs dataset actualizado) en la pipeline de build.
