@@ -60,9 +60,9 @@
             <div class="col-12 d-flex align-items-center gap-2">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" id="cssModeSwitch">
-                    <label class="form-check-label" for="cssModeSwitch">Crear CSS selectors</label>
+                    <label class="form-check-label" for="cssModeSwitch" data-i18n="css_mode_label"></label>
                 </div>
-                <small class="text-muted">(si está desactivado, se generarán XPaths)</small>
+                <small class="text-muted" data-i18n="css_mode_hint"></small>
             </div>
         </div>
 
@@ -132,7 +132,7 @@
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" disabled id="pom_switch" name="darkmode" value="yes"
                         checked="true">
-                    <label class="form-check-label" for="mySwitch" id="POM_Label">Crear POM</label>
+                    <label class="form-check-label" for="mySwitch" id="POM_Label" data-i18n="pom_label"></label>
                     <label class="form-check-label" for="mySwitch" id="Historico_Label" style="display: none;">Registrar
                         Historico</label>
                 </div>
@@ -191,8 +191,8 @@
                         <div class="offset-2 col-8">
                             <label for="sellenguaje" class="form-label" data-i18n="config_leng_sel"></label>
                             <select class="form-select form-select-sm" id="sellenguaje" name="sellenguaje">
-                                <option>Español Latinoamericano</option>
-                                <option>English</option>
+                                <option value="es" data-i18n="lang_option_es"></option>
+                                <option value="en" data-i18n="lang_option_en"></option>
                             </select>
                         </div>
                     </div>
@@ -200,7 +200,7 @@
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="maxHist" class="form-label" data-i18n="config_maxhis">:</label>
-                            <input type="number" placeholder="max 30" min="1" max="30" maxlength="2"
+                            <input type="number" placeholder="placeholder_max_records" min="1" max="30" maxlength="2"
                                 class="form-control form-control-sm" id="maxHist">
                         </div>
                     </div>
@@ -230,7 +230,7 @@
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="nameUsr" class="form-label" data-i18n="reg_name"></label>
-                            <input type="text" placeholder="Ej: John Deere" maxlength="30"
+                            <input type="text" placeholder="placeholder_example_name" maxlength="30"
                                 class="form-control form-control-sm" id="nameUsr">
                         </div>
                     </div>
@@ -238,7 +238,7 @@
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="mailUsr" class="form-label" data-i18n="reg_mail"></label>
-                            <input type="text" placeholder="Ej: mimail@hakalab.com" maxlength="50"
+                            <input type="text" placeholder="placeholder_example_mail" maxlength="50"
                                 class="form-control form-control-sm" id="mailUsr">
                         </div>
                     </div>
@@ -247,7 +247,7 @@
                         <div class="offset-2 col-8">
                             <label for="occupUsr" class="form-label" data-i18n="reg_occup"></label>
                             <select class="form-select form-select-sm" id="occupUsr" name="occupUsr">
-                                <option>QA Automation</option>
+                                <option data-i18n="reg_occup_default"></option>
                                 <option data-i18n="reg_occup_1"></option>
                                 <option data-i18n="reg_occup_2"></option>
                                 <option data-i18n="reg_occup_3"></option>

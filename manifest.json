@@ -4,6 +4,7 @@
   "version": "1.5.1",
   "description": "Permite generar Xpaths utilizando la métodologia Haka Lab para automatización de pruebas de software.",
   "author": "Felipe Farías - https://www.hakalab.com",
+  "default_locale": "es",
   "permissions": [
     "contextMenus",
     "activeTab",
@@ -41,4 +42,3 @@
   }
 
   }
-

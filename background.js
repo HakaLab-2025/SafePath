@@ -4,7 +4,10 @@ const maxHistDefault = '10';
 const windowsName = "HakaPath";
 var hakastateId = '0';
 var firstOpen = 0;
-const urlLenguaje = chrome.runtime.getURL('LENG//translations.json');
+const DEFAULT_LOCALE = 'es';
+const SUPPORTED_LOCALES = ['es', 'en'];
+
+const localeMessageCache = new Map();
 
 // -----------------------------------------------------------------------------
 // Estado centralizado del elemento capturado por pestaña
@@ -12,6 +15,46 @@ const urlLenguaje = chrome.runtime.getURL('LENG//translations.json');
 const CAPTURE_KEY_PREFIX = 'hakapath:capture:';
 const captureStore = chrome.storage.session ?? chrome.storage.local;
 const capturedElements = new Map();
+
+async function loadLocaleMessages(locale) {
+  const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
+  if (localeMessageCache.has(normalized)) {
+    return localeMessageCache.get(normalized);
+  }
+
+  const url = chrome.runtime.getURL(`_locales/${normalized}/messages.json`);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`No se pudieron cargar los mensajes para el locale ${normalized}`);
+  }
+
+  const data = await response.json();
+  localeMessageCache.set(normalized, data);
+  return data;
+}
+
+async function resolveI18nMessage(key, locale = DEFAULT_LOCALE) {
+  const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
+  const bundle = await loadLocaleMessages(normalized);
+  if (bundle?.[key]?.message) {
+    return bundle[key].message;
+  }
+  if (normalized !== DEFAULT_LOCALE) {
+    const fallback = await loadLocaleMessages(DEFAULT_LOCALE);
+    if (fallback?.[key]?.message) {
+      return fallback[key].message;
+    }
+  }
+  return '';
+}
+
+function getStoredLocale() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get('lengSelect', (data) => {
+      resolve(data?.lengSelect || DEFAULT_LOCALE);
+    });
+  });
+}
 
 function captureKey(tabId) {
   return `${CAPTURE_KEY_PREFIX}${tabId}`;
@@ -555,24 +598,14 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 // Utilidades CSS para generar selectores (usadas por buildCssCandidates)
 // -----------------------------------------------------------------------------
 function getTextLenguaje(key) {
-  return new Promise((resolve, reject) => {
-    fetch(urlLenguaje)
-      .then(response => {
-        if (!response.ok) {
-          console.info("error al leer el translations");
-        }
-        return response.json();
-      })
-      .then(data => {
-        const text = data[typeof idiomaSelect !== "undefined" ? idiomaSelect : "es"]?.[key];
-        if (text) {
-          resolve(text);
-        } else {
-          reject(new Error('Texto no encontrado para la clave proporcionada'));
-        }
-      })
-      .catch(error => reject(error));
-  });
+  return getStoredLocale()
+    .then((locale) => resolveI18nMessage(key, locale))
+    .then((text) => {
+      if (text) {
+        return text;
+      }
+      throw new Error('Texto no encontrado para la clave proporcionada');
+    });
 }
 
 function cssEscapeLocal(str) {

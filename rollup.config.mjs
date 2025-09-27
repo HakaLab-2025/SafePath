@@ -21,7 +21,7 @@ const copyStaticAssets = copy({
       dest: 'dist',
     },
     {
-      src: ['CSS', 'JS', 'LENG', 'public'],
+      src: ['CSS', 'JS', '_locales', 'public'],
       dest: 'dist',
     },
     {

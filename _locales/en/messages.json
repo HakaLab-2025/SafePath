@@ -1,0 +1,194 @@
+{
+  "title": {
+    "message": "XPath Generator - Haka Lab"
+  },
+  "title_result": {
+    "message": "Generated Xpaths"
+  },
+  "historical": {
+    "message": "Historic"
+  },
+  "tiPro": {
+    "message": "Enable the full version of Hakapath"
+  },
+  "config": {
+    "message": "Settings"
+  },
+  "config_leng": {
+    "message": "Language for Selenium"
+  },
+  "config_file": {
+    "message": "Output file"
+  },
+  "config_maxhis": {
+    "message": "Maximum history size"
+  },
+  "config_save": {
+    "message": "Save"
+  },
+  "reg_title": {
+    "message": "Record"
+  },
+  "reg_name": {
+    "message": "Name"
+  },
+  "reg_mail": {
+    "message": "Email"
+  },
+  "reg_company": {
+    "message": "Company"
+  },
+  "reg_terms": {
+    "message": "I accept the "
+  },
+  "reg_terms_link": {
+    "message": "Terms and Conditions."
+  },
+  "reg_button": {
+    "message": "Sign up"
+  },
+  "config_leng_sel": {
+    "message": "Language"
+  },
+  "msn_hakapath_copy": {
+    "message": "Xpath Copied!"
+  },
+  "msn_weare_haka": {
+    "message": "We Are Hakalab!"
+  },
+  "msn_visit": {
+    "message": "Meet us on"
+  },
+  "msn_faq": {
+    "message": "Doubts? visit our"
+  },
+  "msn_terms": {
+    "message": "Terms and Conditions"
+  },
+  "msn_btm": {
+    "message": "Brilliant!"
+  },
+  "msn_error1": {
+    "message": "You can't input more than 30 records into the historical data"
+  },
+  "msn_configsave": {
+    "message": "Stored Configuration. If you changed the language, we recommend restarting hakapath"
+  },
+  "msn_register": {
+    "message": "You can now enjoy all the features of Hakapath. To see the changes you must restart the plugin"
+  },
+  "msn_bad_register": {
+    "message": "There was a problem with your registration, try again later."
+  },
+  "msn_error_register": {
+    "message": "You must enter the data correctly."
+  },
+  "msn_delete_hist_title": {
+    "message": "Are You Sure?"
+  },
+  "msn_delete_hist_preg": {
+    "message": "XPaths history will be deleted"
+  },
+  "msn_delete_hist_acept": {
+    "message": "Yes, Delete!"
+  },
+  "msn_nofullxpath": {
+    "message": "Available in full version."
+  },
+  "reg_occup": {
+    "message": "Occupation"
+  },
+  "reg_occup_1": {
+    "message": "Programmer"
+  },
+  "reg_occup_2": {
+    "message": "Student"
+  },
+  "reg_occup_3": {
+    "message": "Other"
+  },
+  "title_towe": {
+    "message": "Convert to WebElement"
+  },
+  "title_copy": {
+    "message": "Copy Xpath"
+  },
+  "title_downHist": {
+    "message": "Download Historic"
+  },
+  "title_cleanHis": {
+    "message": "Clean Historic"
+  },
+  "title_place": {
+    "message": "No Xpath to show"
+  },
+  "css_mode_label": {
+    "message": "Create CSS selectors"
+  },
+  "css_mode_hint": {
+    "message": "(when disabled, XPaths will be generated)"
+  },
+  "pom_label": {
+    "message": "Create POM"
+  },
+  "lang_option_es": {
+    "message": "Latin American Spanish"
+  },
+  "lang_option_en": {
+    "message": "English"
+  },
+  "placeholder_max_records": {
+    "message": "max 30"
+  },
+  "placeholder_example_name": {
+    "message": "e.g. John Doe"
+  },
+  "placeholder_example_mail": {
+    "message": "e.g. mymail@hakalab.com"
+  },
+  "reg_occup_default": {
+    "message": "QA Automation"
+  },
+  "alert_setup_title": {
+    "message": "Important!"
+  },
+  "alert_setup_body": {
+    "message": "To use Hakapath correctly you must restart the browser."
+  },
+  "alert_pin_title": {
+    "message": "Error!"
+  },
+  "alert_pin_body": {
+    "message": "Pin Hakapath in the extensions view and restart Chrome completely before using it."
+  },
+  "alert_generic_title": {
+    "message": "Oops!"
+  },
+  "alert_language_locked": {
+    "message": "You cannot change the language. Clean the stored POM entries first."
+  },
+  "alert_terms_required": {
+    "message": "You must accept the terms and conditions to continue."
+  },
+  "pom_clear_title": {
+    "message": "Clear POM"
+  },
+  "pom_clear_message": {
+    "message": "Do you want to remove the POM register?"
+  },
+  "action_confirm": {
+    "message": "Confirm"
+  },
+  "action_cancel": {
+    "message": "Cancel"
+  },
+  "action_ok": {
+    "message": "OK"
+  },
+  "msg_developed_by": {
+    "message": "Developed by Felipe Farías"
+  },
+  "quienes": {
+    "message": "We are a technology company that continually accompanies you in your processes, building value in your technological challenges with an excellent service from the idea to the completion of your project."
+  }
+}

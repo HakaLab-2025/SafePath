@@ -39,7 +39,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - **Conteo de coincidencias:** badges `btnCantRes*` muestran cuántas veces aparece el locator en el DOM (`success`, `danger`, `info`).
 - **Conversión a WebElement:** botón `</>` transforma el locator activo en snippets Selenium en el lenguaje elegido.
 - **Histórico configurable:** guarda N resultados (hasta 30) y permite exportarlos como TXT/Python/Java/JavaScript/C#.
-- **Internacionalización:** interfaz bilingüe (es/en) y textos centralizados en `LENG/translations.json`.
+- **Internacionalización:** interfaz bilingüe (es/en) y textos centralizados en `_locales/<idioma>/messages.json`.
 - **Registro y activación Full:** flujo de registro conectado a Supabase para habilitar funciones avanzadas (slots extra, POM, configuraciones extendidas).
 
 ## Modo CSS y compatibilidad Baseline
@@ -120,7 +120,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - `create_pom.js`: lógica de generación POM por lenguaje.
 - `baseline-hook.js` / `baseline-client.js`: renderizado y análisis de compatibilidad Baseline.
 - `public/baseline-compat-min.json`: dataset comprimido con reglas utilizados por Baseline.
-- `CSS/`, `JS/`, `IMG/`, `LENG/`: recursos estáticos (Bootstrap, SweetAlert, traducciones, íconos).
+- `CSS/`, `JS/`, `IMG/`, `_locales/`: recursos estáticos (Bootstrap, SweetAlert, traducciones, íconos).
 - `tests/`: smoke suite Playwright (`npm run test:smoke`).
 
 ## Scripts auxiliares
@@ -146,7 +146,6 @@ Asegúrate de tener Chromium instalado (`npx playwright install chromium`).
 
 ## Roadmap
 
-- Centralizar la gestión del elemento capturado para evitar lecturas obsoletas entre popup/tabs.
 - Completar migración a `chrome.i18n` y traducir los textos nuevos (CSS mode, POM).
 - Ajustar exportación Java a `.java` y revisar plantillas de POM para todos los lenguajes.
 - Añadir controles UI para habilitar/deshabilitar telemetría Supabase.

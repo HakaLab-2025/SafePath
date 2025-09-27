@@ -5,9 +5,11 @@
 - Centralización del estado del elemento capturado en `background.js`, evitando lecturas obsoletas entre popup y pestañas.
 - `content_script.js` ahora sincroniza badges y telemetría usando el DOM capturado sin depender de `chrome.storage.local`.
 - `tests/smoke/smoke.spec.ts` ejecuta el flujo real de captura con clic derecho y documenta consideraciones MV3 para futuros ajustes.
+- Migración de textos a bundles `_locales/*/messages.json` con `chrome.i18n`, incluyendo los switches de CSS/POM.
 
 ### Added
 - Script `test:smoke` en `package.json` para invocar Playwright desde la línea de comandos.
+- Paquetes `_locales/es` y `_locales/en` con todas las cadenas traducidas.
 
 ### Known Issues
 - El escenario "centraliza el elemento capturado por pestaña" en Playwright puede fallar si el service worker MV3 se suspende; ver comentario en la prueba para recomendaciones.

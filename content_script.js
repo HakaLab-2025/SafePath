@@ -8,7 +8,9 @@ const webE = ['btnwb1', 'btnwb2', 'btnwb3', 'btnwb4'];
 const xpathsInp = ['xpath1', 'xpath2', 'xpath3', 'xpath4'];
 const habDesh = ['downloadHis', 'eraseHis', 'selLenguajeWE', 'maxHist'];
 const hakamsg = "Creado en (Created in) www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
-const urlLeng = chrome.runtime.getURL('LENG//translations.json');
+const DEFAULT_LOCALE = 'es';
+const SUPPORTED_LOCALES = ['es', 'en'];
+const localeMessageCache = {};
 const isExtensionPage = window.location.protocol === 'chrome-extension:';
 let currentDomSnapshot = '';
 let currentCaptureContext = {
@@ -17,6 +19,38 @@ let currentCaptureContext = {
     tabId: null,
     capturedAt: null,
 };
+
+async function loadLocaleMessages(locale) {
+    const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
+    if (localeMessageCache[normalized]) {
+        return localeMessageCache[normalized];
+    }
+
+    const url = chrome.runtime.getURL(`_locales/${normalized}/messages.json`);
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`No se pudieron cargar los mensajes para el locale ${normalized}`);
+    }
+
+    const data = await response.json();
+    localeMessageCache[normalized] = data;
+    return data;
+}
+
+async function resolveI18nMessage(key, locale = idiomaSelect) {
+    const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
+    const bundle = await loadLocaleMessages(normalized);
+    if (bundle?.[key]?.message) {
+        return bundle[key].message;
+    }
+    if (normalized !== DEFAULT_LOCALE) {
+        const fallback = await loadLocaleMessages(DEFAULT_LOCALE);
+        if (fallback?.[key]?.message) {
+            return fallback[key].message;
+        }
+    }
+    return '';
+}
 
 // ==== HakaPath: helpers de compat Chrome (PEGAR AL INICIO) ====
 function chromeMajor() {
@@ -211,13 +245,23 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     }
     else if (message.action === 'firstOpen') {
         if (message.value == 0) {
-            Swal.fire('Importante!', 'Por favor para utilizar Hakapath correctamente primero debes reiniciar el navegador / Please, to use Hakapath correctly you must first restart the browser', 'info');
+            Promise.all([
+                getTextLeng('alert_setup_title'),
+                getTextLeng('alert_setup_body')
+            ]).then(([title, message]) => {
+                Swal.fire(title || '', message || '', 'info');
+            });
             sendResponse(1);
             return true;
         }
     }
     else if (message.action === 'errorWebelement') {
-        Swal.fire('Error!', 'Recuerda dejar Hakapath fijado desde la vista de complementos y reiniciar Google Chrome por completo antes de utilizarlo. / Remember to leave Hakapath pinned from the add-ons view and restart Google Chrome completely before using it', 'error');
+        Promise.all([
+            getTextLeng('alert_pin_title'),
+            getTextLeng('alert_pin_body')
+        ]).then(([title, message]) => {
+            Swal.fire(title || '', message || '', 'error');
+        });
         sendResponse(1);
         return true;
     }
@@ -539,18 +583,25 @@ function toWebElement(wb) {
 /**
  * Elimina el historico almacenado localmente
  */
-function deleteHistorico() {
+async function deleteHistorico() {
     let activate = document.getElementById('pom_switch');
     if (activate.checked) {
+        const [title, text, confirmText, cancelText] = await Promise.all([
+            getTextLeng('pom_clear_title'),
+            getTextLeng('pom_clear_message'),
+            getTextLeng('action_confirm'),
+            getTextLeng('action_cancel')
+        ]).catch(() => [null, null, null, null]);
+
         Swal.fire({
-            title: "Limpiar POM",
-            text: "Deseas eliminar el registro de POM",
+            title: title || '',
+            text: text || '',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#3085d6',
             cancelButtonColor: '#d33',
-            confirmButtonText: "Confirmar",
-            cancelButtonText: 'No'
+            confirmButtonText: confirmText || 'OK',
+            cancelButtonText: cancelText || 'Cancel'
         }).then((result) => {
             if (result.isConfirmed) {
                 try {
@@ -564,31 +615,32 @@ function deleteHistorico() {
             }
         })
     } else {
-        getTextLeng('msn_delete_hist_title').then(text => {
-            getTextLeng('msn_delete_hist_preg').then(text2 => {
-                getTextLeng('msn_delete_hist_acept').then(text3 => {
-                    Swal.fire({
-                        title: text,
-                        text: text2,
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: text3,
-                        cancelButtonText: 'No'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            try {
-                                chrome.storage.local.set({ historicoXpath: [] }, function () {
-                                    document.getElementById('textoArea').value = '';
-                                });
-                            } catch (error) {
-                                console.info('Error intentar eliminar el historico:', error);
-                            }
-                        }
-                    })
-                })
-            })
+        const [title, text, confirmText, cancelText] = await Promise.all([
+            getTextLeng('msn_delete_hist_title'),
+            getTextLeng('msn_delete_hist_preg'),
+            getTextLeng('msn_delete_hist_acept'),
+            getTextLeng('action_cancel')
+        ]).catch(() => [null, null, null, null]);
+
+        Swal.fire({
+            title: title || '',
+            text: text || '',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: confirmText || 'OK',
+            cancelButtonText: cancelText || 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                try {
+                    chrome.storage.local.set({ historicoXpath: [] }, function () {
+                        document.getElementById('textoArea').value = '';
+                    });
+                } catch (error) {
+                    console.info('Error intentar eliminar el historico:', error);
+                }
+            }
         })
     }
 }
@@ -693,24 +745,26 @@ function mensajeHaka() {
                 getTextLeng('msn_faq').then(text4 => {
                     getTextLeng('msn_terms').then(text5 => {
                         getTextLeng('quienes').then(text6 => {
-                            Swal.fire({
+                            getTextLeng('msg_developed_by').then(text7 => {
+                                Swal.fire({
 
-                                //icon: 'info',
-                                iconHtml: '<img src="IMG/LogoMini_.jpg">',
-                                customClass: {
-                                    icon: 'no-border'
-                                },
-                                html:
-                                    '<p style="font-size:14px">' + text6 + '</p>' +
-                                    '<p style="font-size:13px; margin:0px">' + text2 + ', ' + '<a href="https://www.hakalab.com" style="font-size:12px" id="enlaceHakalab" target="_blank">www.hakalab.com</a></p>' +
-                                    '<p style="font-size:12px; margin:0px">' + text4 + '<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a></p>' +
-                                    '<p style="font-size:12px; margin:0px"><a href="https://www.hakalab.com/productos/hakapath/terms"  id="enlaceHakalabTerms" target="_blank">' + text5 + '</a></p>' +
-                                    '<p style="font-size:12px; margin:0px">Desarrollado por Felipe Farías</p>',
-                                showCloseButton: false,
-                                showCancelButton: false,
-                                focusConfirm: false,
-                                confirmButtonText:
-                                    '<i class="fa fa-thumbs-up"></i> ' + text3,
+                                    //icon: 'info',
+                                    iconHtml: '<img src="IMG/LogoMini_.jpg">',
+                                    customClass: {
+                                        icon: 'no-border'
+                                    },
+                                    html:
+                                        '<p style="font-size:14px">' + text6 + '</p>' +
+                                        '<p style="font-size:13px; margin:0px">' + text2 + ', ' + '<a href="https://www.hakalab.com" style="font-size:12px" id="enlaceHakalab" target="_blank">www.hakalab.com</a></p>' +
+                                        '<p style="font-size:12px; margin:0px">' + text4 + '<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a></p>' +
+                                        '<p style="font-size:12px; margin:0px"><a href="https://www.hakalab.com/productos/hakapath/terms"  id="enlaceHakalabTerms" target="_blank">' + text5 + '</a></p>' +
+                                        '<p style="font-size:12px; margin:0px">' + text7 + '</p>',
+                                    showCloseButton: false,
+                                    showCancelButton: false,
+                                    focusConfirm: false,
+                                    confirmButtonText:
+                                        '<i class="fa fa-thumbs-up"></i> ' + text3,
+                                });
                             });
                         });
                     });
@@ -760,16 +814,32 @@ async function obtenerConfiguraciones() {
     } catch (error) {
         console.info('Error al leer el valor del tipo de archivo:', error);
     }
+
+    try {
+        const result = await new Promise((resolve) => {
+            chrome.storage.local.get('lengSelect', (data) => { resolve(data); });
+        });
+
+        if ('lengSelect' in result) {
+            const sel = document.getElementById('sellenguaje');
+            if (sel) sel.value = result.lengSelect;
+        }
+    } catch (error) {
+        console.info('Error al leer el idioma configurado:', error);
+    }
 }
 
 /*
 Guarda la configuración seleccionada
 */
 async function saveConfiguraciones() {
-    let lenguaje = document.getElementById('selLenguajeWE').value;
-    //let archivo = document.getElementById('selFileWE').value;
-    let maxhist = document.getElementById('maxHist').value;
-    let leng = document.getElementById('sellenguaje').value;
+    const lenguaje = document.getElementById('selLenguajeWE').value;
+    const maxhist = document.getElementById('maxHist').value;
+    const localeElement = document.getElementById('sellenguaje');
+    let selectedLocale = localeElement?.value || DEFAULT_LOCALE;
+    if (!SUPPORTED_LOCALES.includes(selectedLocale)) {
+        selectedLocale = DEFAULT_LOCALE;
+    }
 
 
 
@@ -787,15 +857,21 @@ async function saveConfiguraciones() {
 
 
     if (lenguajeGuardado !== lenguaje && pom.length > 3) {
-        Swal.fire('Upss!', 'No puede cambiar el lenguaje. Primero limpie el registro de POM almacenado', 'error');
+        const [title, message] = await Promise.all([
+            getTextLeng('alert_generic_title'),
+            getTextLeng('alert_language_locked')
+        ]).catch(() => [null, null]);
+        Swal.fire(title || 'Upss!', message || '', 'error');
         return;
     }
 
 
     if (maxhist < 1 || maxhist > 30) {
-        getTextLeng('msn_error1').then(text2 => {
-            Swal.fire('Upss!', text2, 'error');
-        });
+        const [title, message] = await Promise.all([
+            getTextLeng('alert_generic_title'),
+            getTextLeng('msn_error1')
+        ]).catch(() => [null, null]);
+        Swal.fire(title || 'Upss!', message || '', 'error');
 
         return;
     }
@@ -808,32 +884,27 @@ async function saveConfiguraciones() {
         chrome.storage.local.set({ maxHistoricSelect: maxhist }, () => { resolve(); });//guarda el máximo del histórico
     });
 
-    if (leng === 'Español Latinoamericano') //guarda el idioma, verifica cual está almacenado para setearlo, por defecto siempre se intentará abrir en español
-    {
-        await new Promise((resolve) => {
-            chrome.storage.local.set({ 'lengSelect': 'es' }, () => { resolve(); });
-            cambiarIdioma('es');
-        });
+    await new Promise((resolve) => {
+        chrome.storage.local.set({ 'lengSelect': selectedLocale }, () => { resolve(); });
+    });
 
-    } else {
-        await new Promise((resolve) => {
-            chrome.storage.local.set({ 'lengSelect': 'en' }, () => { resolve(); });
-            cambiarIdioma('en');
-        });
-    }
+    await cambiarIdioma(selectedLocale);
 
-    getTextLeng('msn_configsave').then(text1 => {
-        Swal.fire({
-            text: text1,
-            icon: 'success',
-            showCancelButton: false,
-            confirmButtonColor: '#26a8e0',
-            confirmButtonText: 'OK!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $('#hakaconfigmodal').modal('hide');
-            }
-        })
+    const [successMessage, okLabel] = await Promise.all([
+        getTextLeng('msn_configsave'),
+        getTextLeng('action_ok')
+    ]).catch(() => [null, null]);
+
+    Swal.fire({
+        text: successMessage || '',
+        icon: 'success',
+        showCancelButton: false,
+        confirmButtonColor: '#26a8e0',
+        confirmButtonText: okLabel || 'OK'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            $('#hakaconfigmodal').modal('hide');
+        }
     });
 }
 
@@ -889,8 +960,11 @@ async function registroUsr() {
                 chrome.storage.local.set({ 'mail': mail }, function () { });
             } else {
                 $('#hakaRegmodal').modal('hide');
-                getTextLeng('msn_bad_register').then(text => {
-                    Swal.fire('Upss', text, 'error');
+                Promise.all([
+                    getTextLeng('alert_generic_title'),
+                    getTextLeng('msn_bad_register')
+                ]).then(([title, message]) => {
+                    Swal.fire(title || 'Upss!', message || '', 'error');
                 });
             }
         }
@@ -899,12 +973,20 @@ async function registroUsr() {
                 idioma;
             });
 
-            getTextLeng('msn_error_register').then(text => {
-                Swal.fire('Upss!', text, 'error');
+            Promise.all([
+                getTextLeng('alert_generic_title'),
+                getTextLeng('msn_error_register')
+            ]).then(([title, message]) => {
+                Swal.fire(title || 'Upss!', message || '', 'error');
             });
         }
     } else {
-        Swal.fire('Upss!', 'Debes aceptar los terminos y condiciones para poder registrarte', 'error');
+        Promise.all([
+            getTextLeng('alert_generic_title'),
+            getTextLeng('alert_terms_required')
+        ]).then(([title, message]) => {
+            Swal.fire(title || 'Upss!', message || '', 'error');
+        });
     }
 }
 
@@ -960,61 +1042,59 @@ function obtenerLeng(callback) {
  * Finalmente, si el idioma actual de la aplicación es ingles, seteal el combobox para que aparezca como ingles.
  */
 async function cambiarIdioma(idioma) {
-    try {
-        const response = await fetch(urlLeng);
-        let translations = await response.json();
-        const elementsToTranslate = document.querySelectorAll('[data-i18n]');
-        const elementsToTranslate2 = document.querySelectorAll('[placeholder]');
-        const elementsToTranslate3 = document.querySelectorAll('[title]');
-        elementsToTranslate.forEach(element => {
-            const key = element.getAttribute('data-i18n');
-            const translatedText = translations[idioma][key] || '';
-            element.textContent = translatedText;
-        });
-        elementsToTranslate3.forEach(element => {
-            const key = element.getAttribute('title');
-            const translatedText = translations[idioma][key] || '';
-            element.setAttribute("title", translatedText);
-        });
-        elementsToTranslate2.forEach(element => {
-            const key = element.getAttribute('placeholder');
-            const translatedText = translations[idioma][key] || '';
-            element.setAttribute("placeholder", translatedText);
-        });
-        if (idioma === 'en') {
-            const sel = document.getElementById('sellenguaje');
-            if (sel) sel.value = "English";
-        }
-    } catch (error) { }
+    const normalized = SUPPORTED_LOCALES.includes(idioma) ? idioma : DEFAULT_LOCALE;
+    idiomaSelect = normalized;
 
+    try {
+        const bundle = await loadLocaleMessages(normalized);
+        const fallback = normalized === DEFAULT_LOCALE ? bundle : await loadLocaleMessages(DEFAULT_LOCALE);
+        const resolveFromBundles = (key) => {
+            if (!key) return '';
+            return (bundle?.[key]?.message) || (fallback?.[key]?.message) || '';
+        };
+
+        document.querySelectorAll('[data-i18n]').forEach(element => {
+            const key = element.getAttribute('data-i18n');
+            const translatedText = resolveFromBundles(key);
+            if (translatedText) {
+                element.textContent = translatedText;
+            }
+        });
+
+        document.querySelectorAll('[title]').forEach(element => {
+            const key = element.dataset.i18nTitle || element.getAttribute('title');
+            const translatedText = resolveFromBundles(key);
+            if (translatedText) {
+                element.dataset.i18nTitle = key;
+                element.setAttribute('title', translatedText);
+            }
+        });
+
+        document.querySelectorAll('[placeholder]').forEach(element => {
+            const key = element.dataset.i18nPlaceholder || element.getAttribute('placeholder');
+            const translatedText = resolveFromBundles(key);
+            if (translatedText) {
+                element.dataset.i18nPlaceholder = key;
+                element.setAttribute('placeholder', translatedText);
+            }
+        });
+
+        const sel = document.getElementById('sellenguaje');
+        if (sel) {
+            sel.value = normalized;
+        }
+    } catch (error) {
+        console.error('Error al cambiar el idioma:', error);
+    }
 }
 
-/*
-* Busca el valor actual de una palabra segun el ii y la key en el archivo translations.
-*/
 function getTextLeng(key) {
-    try {
-        return new Promise((resolve, reject) => {
-            fetch(urlLeng)
-                .then(response => {
-                    if (!response.ok) {
-                        console.info("error al leer el translations");
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    const text = data[idiomaSelect][key];  // Accede al valor usando la clave pasada como argumento
-                    if (text) {
-                        resolve(text);
-                    } else {
-                        reject(new Error('Texto no encontrado para la clave proporcionada'));
-                    }
-                })
-                .catch(error => reject(error));
-        });
-
-    } catch (error) { }
-
+    return resolveI18nMessage(key, idiomaSelect).then(text => {
+        if (text) {
+            return text;
+        }
+        throw new Error(`Texto no encontrado para la clave proporcionada: ${key}`);
+    });
 }
 
 
