@@ -120,7 +120,7 @@ function obtenerOConfigurarFirstOpen() {
 // -----------------------------------------------------------------------------
 function createNewWindow(sourceTabId) {
   const width = 800;
-  const height = 460;
+  const height = 530;
 
   chrome.windows.getCurrent({}, function (currentWindow) {
     const currentWidth = currentWindow.width;

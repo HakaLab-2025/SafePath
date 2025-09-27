@@ -283,7 +283,8 @@ async function agregarAlHistorialXpath(nuevoValor) {
         await new Promise((resolve) => {
             try {
                 chrome.storage.local.get(historicoXpath, function (result) {
-                    const historialXpath = result.historicoXpath || [];
+                    // ⬇️ usar siempre un array normalizado
+                    const historialXpath = normalizeHistoricoValue(result.historicoXpath);
                     const texto = formatearTextoParaGuardado(nuevoValor);
                     historialXpath.push(texto);
 
@@ -294,7 +295,6 @@ async function agregarAlHistorialXpath(nuevoValor) {
 
                     try {
                         chrome.storage.local.set({ historicoXpath }, function () {
-                            // aunque el contexto se invalide aquí, ya está dentro de try/catch
                             resolve();
                         });
                     } catch (_e) {
@@ -305,6 +305,7 @@ async function agregarAlHistorialXpath(nuevoValor) {
                 resolve();
             }
         });
+
     } catch (_e) {
         // suprime el "Uncaught (in promise) Extension context invalidated"
     }
@@ -431,45 +432,45 @@ async function guardarDatos(elementInfoString) {
  * Activa lo necesario al finalizar la carga de contenido en el DOM, eventos clicks
  */
 document.addEventListener("DOMContentLoaded", function () {
-  for (let i = 0; i < xpaths.length; i++) {
-    const btnXp = document.getElementById(xpaths[i]);
-    const btnWb = document.getElementById(webE[i]);
-    if (btnXp) btnXp.addEventListener("click", function () { copiarAlPortapapeles(xpathsInp[i]); });
-    if (btnWb) btnWb.addEventListener("click", function () { toWebElement(xpathsInp[i]); });
-  }
+    for (let i = 0; i < xpaths.length; i++) {
+        const btnXp = document.getElementById(xpaths[i]);
+        const btnWb = document.getElementById(webE[i]);
+        if (btnXp) btnXp.addEventListener("click", function () { copiarAlPortapapeles(xpathsInp[i]); });
+        if (btnWb) btnWb.addEventListener("click", function () { toWebElement(xpathsInp[i]); });
+    }
 
-  const elDownloadHis = document.getElementById('downloadHis');
-  const elEraseHis    = document.getElementById('eraseHis');
-  const elBtnHaka     = document.getElementById('btnHaka');
-  const elBtnHakaConf = document.getElementById('btnHakaConf');
-  const elSaveConfig  = document.getElementById('saveconfig');
-  const elToPro       = document.getElementById('toPro');
-  const elSaveReg     = document.getElementById('saveReg');
-  const elCheckTerms  = document.getElementById('checkTerms');
-  const elCloseReg    = document.getElementById('closehakaRegmodal');
-  const elPomSwitch   = document.getElementById('pom_switch');
+    const elDownloadHis = document.getElementById('downloadHis');
+    const elEraseHis = document.getElementById('eraseHis');
+    const elBtnHaka = document.getElementById('btnHaka');
+    const elBtnHakaConf = document.getElementById('btnHakaConf');
+    const elSaveConfig = document.getElementById('saveconfig');
+    const elToPro = document.getElementById('toPro');
+    const elSaveReg = document.getElementById('saveReg');
+    const elCheckTerms = document.getElementById('checkTerms');
+    const elCloseReg = document.getElementById('closehakaRegmodal');
+    const elPomSwitch = document.getElementById('pom_switch');
 
-  if (elDownloadHis) elDownloadHis.addEventListener("click", function () { downloadHistorico(); });
-  if (elEraseHis)    elEraseHis.addEventListener("click", function () { deleteHistorico(); });
-  if (elBtnHaka)     elBtnHaka.addEventListener("click", function () { mensajeHaka(); });
-  if (elBtnHakaConf) elBtnHakaConf.addEventListener("click", function () { obtenerConfiguraciones(); });
-  if (elSaveConfig)  elSaveConfig.addEventListener("click", function () { saveConfiguraciones(); });
-  if (elToPro)       elToPro.addEventListener("change", function () { toProModal(); });
-  if (elSaveReg)     elSaveReg.addEventListener("click", function () { registroUsr(); });
-  if (elCheckTerms)  elCheckTerms.addEventListener("change", function () { checkTerms(); });
-  if (elCloseReg)    elCloseReg.addEventListener("click", function () { restauracheckProModal(); });
-  if (elPomSwitch)   elPomSwitch.addEventListener("change", function () { activarPOM(); });
+    if (elDownloadHis) elDownloadHis.addEventListener("click", function () { downloadHistorico(); });
+    if (elEraseHis) elEraseHis.addEventListener("click", function () { deleteHistorico(); });
+    if (elBtnHaka) elBtnHaka.addEventListener("click", function () { mensajeHaka(); });
+    if (elBtnHakaConf) elBtnHakaConf.addEventListener("click", function () { obtenerConfiguraciones(); });
+    if (elSaveConfig) elSaveConfig.addEventListener("click", function () { saveConfiguraciones(); });
+    if (elToPro) elToPro.addEventListener("change", function () { toProModal(); });
+    if (elSaveReg) elSaveReg.addEventListener("click", function () { registroUsr(); });
+    if (elCheckTerms) elCheckTerms.addEventListener("change", function () { checkTerms(); });
+    if (elCloseReg) elCloseReg.addEventListener("click", function () { restauracheckProModal(); });
+    if (elPomSwitch) elPomSwitch.addEventListener("change", function () { activarPOM(); });
 
-  try {
-    chrome.storage.local.get("POM", function (result) {
-      if (("POM" in result)) {
-        const ta = document.getElementById('textoArea_POM');
-        if (ta) ta.value = result.POM;
-      }
-    });
-  } catch (error) {
-    console.error('Error al leer POM:', error);
-  }
+    try {
+        chrome.storage.local.get("POM", function (result) {
+            if (("POM" in result)) {
+                const ta = document.getElementById('textoArea_POM');
+                if (ta) ta.value = result.POM;
+            }
+        });
+    } catch (error) {
+        console.error('Error al leer POM:', error);
+    }
 });
 
 
@@ -1306,3 +1307,17 @@ function buildCssCandidates(el, parent, { annotateChrome = true } = {}) {
     return { normal, chromeOk, hasSel };
 }
 // ==== /buildCssCandidates ====
+
+function normalizeHistoricoValue(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+        // si alguna vez se guardó como string, lo convertimos a array de líneas
+        const arr = value
+            .split('\n')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .map(s => (s.endsWith('\n') ? s : s + '\n'));
+        return arr;
+    }
+    return [];
+}
