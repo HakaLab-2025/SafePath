@@ -1,16 +1,21 @@
 {
   "manifest_version": 3,
   "name": "HakaPath",
-  "version": "1.1",
+  "version": "1.5",
   "description": "Permite generar Xpaths utilizando la métodologia Haka Lab para automatización de pruebas de software.",
   "author": "Felipe Farías - https://www.hakalab.com",
   "permissions": [
     "contextMenus",
     "activeTab",
     "tabs",
+    "scripting",
     "storage",
     "windows"
   ],
+  "web_accessible_resources": [{
+    "resources": ["public/baseline-compat-min.json"],
+    "matches": ["<all_urls>"]
+  }],
   "background": {
     "service_worker": "background.js"
   },
@@ -34,5 +39,6 @@
     "48": "IMG/icon48.png",
     "128": "IMG/icon128.png"
   }
+
   }
 

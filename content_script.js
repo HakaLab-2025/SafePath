@@ -6,10 +6,42 @@ window.statusHaka = '0';
 const xpaths = ['btnxp1', 'btnxp2', 'btnxp3', 'btnxp4'];
 const webE = ['btnwb1', 'btnwb2', 'btnwb3', 'btnwb4'];
 const xpathsInp = ['xpath1', 'xpath2', 'xpath3', 'xpath4'];
-const habDesh = ['downloadHis', 'eraseHis', 'selLenguajeWE', 'selFileWE', 'maxHist'];
+const habDesh = ['downloadHis', 'eraseHis', 'selLenguajeWE', 'maxHist'];
 const hakamsg = "Creado en (Created in) www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
 const urlLeng = chrome.runtime.getURL('LENG//translations.json');
 
+// ==== HakaPath: helpers de compat Chrome (PEGAR AL INICIO) ====
+function chromeMajor() {
+    if (navigator.userAgentData?.brands) {
+        const ch = navigator.userAgentData.brands.find(b => /Chrom(e|ium)/i.test(b.brand));
+        if (ch?.version) return parseInt(ch.version.split('.')[0], 10);
+    }
+    const m = navigator.userAgent.match(/Chrom(e|ium)\/(\d+)/);
+    return m ? parseInt(m[2], 10) : null;
+}
+
+function isSelectorChromeOK(sel) {
+    if (!CSS.supports(`selector(${sel})`)) return { ok: false, reason: 'no-compila' };
+    try { document.querySelector(sel); } catch {
+        return { ok: false, reason: 'syntax-error' };
+    }
+    const v = chromeMajor();
+    return { ok: true, chrome: v ?? null };
+}
+
+function annotateChromeStatusForSafe(candidatesSafe) {
+    return candidatesSafe.map(sel => {
+        const check = isSelectorChromeOK(sel);
+        return {
+            selector: sel,
+            chromeStatus: check.ok
+                ? `Chrome: OK${check.chrome ? ` (v${check.chrome})` : ''}`
+                : `Chrome: ❌ (${check.reason})`,
+            chromeOk: check.ok
+        };
+    });
+}
+// ==== /helpers ====
 
 
 /* 
@@ -20,7 +52,7 @@ Setea el numero de coincidencias de un xpath en el dom
 */
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
-    
+
     let valoresRecuperados; // Definir antes del condicional
 
     const actionsMap = {
@@ -38,76 +70,66 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                 if (window.statusHaka === '0' && message.action === "setXpathValue1") { //status 0 es version lite
                     element.value = message.value;
                     //para setear la cantidad de veces que se encontró el xpath en el dom
-                    chrome.storage.local.get(["dom_tem"], function (result) 
-                    {
-                        if (!chrome.runtime.lastError) 
-                        {
+                    chrome.storage.local.get(["dom_tem"], function (result) {
+                        if (!chrome.runtime.lastError) {
                             const dom = result.dom_tem;
-                            numero = buscarCoincidenciasXPath(dom, message.value);
+                            numero = buscarCoincidenciasGeneric(dom, message.value);
                             let color = "success"
-                            if(numero>1)
-                            {
-                                color="danger";
-                            }else if(numero === 0)
-                            {
-                                color="info";
+                            if (numero > 1) {
+                                color = "danger";
+                            } else if (numero === 0) {
+                                color = "info";
                                 base = element.value;
                                 element.value = base + " (sugerido para mejora)";
                             }
-                            if(actionsMap[message.action]==="xpath1")
-                            {
-                                document.getElementById('btnCantRes1').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+                            if (actionsMap[message.action] === "xpath1") {
+                                document.getElementById('btnCantRes1').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
                             }
                         }
-                    });        
+                    });
 
                 } else if (window.statusHaka === '1') {
                     element.value = message.value;
 
                     if (message.action === "setXpathValue1") {
-                        agregarAlHistorialXpath(message.value + "");
+                        agregarAlHistorialXpath(message.value + "").catch(() => {/* contexto cerrado: ignorar */ });
+
                     }
                     //para setear la cantidad de veces que se encontró el xpath en el dom
-                    chrome.storage.local.get(["dom_tem"], function (result) 
-                    {
-                        console.log("buscando");
-                        if (!chrome.runtime.lastError) 
-                        {
+                    chrome.storage.local.get(["dom_tem"], function (result) {
+                        if (!chrome.runtime.lastError) {
                             const dom = result.dom_tem;
-                            numero = buscarCoincidenciasXPath(dom, message.value);
+                            numero = buscarCoincidenciasGeneric(dom, message.value);
                             let color = "success"
-                            if(numero>1)
-                            {
-                                color="danger";
-                            }else if(numero === 0)
-                            {
-                                color="info";
+                            if (numero > 1) {
+                                color = "danger";
+                            } else if (numero === 0) {
+                                color = "info";
                                 base = element.value;
                                 element.value = base + " (sugerido para mejora)";
                             }
-                            
-                            if(actionsMap[message.action]==="xpath1")
-                            {
-                                document.getElementById('btnCantRes1').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
-                            }else if(actionsMap[message.action]==="xpath2")
-                            {
-                                document.getElementById('btnCantRes2').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
-                            }else if(actionsMap[message.action]==="xpath3")
-                            {
-                                document.getElementById('btnCantRes3').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
-                            }if(actionsMap[message.action]==="xpath4")
-                            {
-                                document.getElementById('btnCantRes4').innerHTML='<span class="badge bg-'+color+'">'+numero+'</span>';
+
+                            if (actionsMap[message.action] === "xpath1") {
+                                document.getElementById('btnCantRes1').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                            } else if (actionsMap[message.action] === "xpath2") {
+                                document.getElementById('btnCantRes2').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                            } else if (actionsMap[message.action] === "xpath3") {
+                                document.getElementById('btnCantRes3').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                            } if (actionsMap[message.action] === "xpath4") {
+                                document.getElementById('btnCantRes4').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
                             }
-                            
+
                         }
                     });
 
-                    
+                    document.getElementById('pom_switch').disabled = false;
+                    document.getElementById('textoArea_POM').disabled = true;
 
                 } else {
                     getTextLeng('msn_nofullxpath').then(text => {
                         element.value = text;
+                        document.getElementById('textoArea_POM').value = text;
+                        document.getElementById('textoArea_POM').disabled = true;
                     });
                 }
             }
@@ -184,7 +206,8 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             document.getElementById('register_section').style = "display:block";
         } else {
             document.getElementById('register_section').style = "display:none;";
-            document.getElementById('textoArea').style = "height: 165px;";
+            document.getElementById('textoArea').style = "height: 165px; display:none";
+            document.getElementById('textoArea_POM').style = "height: 165px; display:block";
         }
 
         for (let i = 0; i < xpaths.length; i++) {
@@ -206,17 +229,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             return true;
         }
     }
-    else if(message.action === 'errorWebelement')
-    {
+    else if (message.action === 'errorWebelement') {
         Swal.fire('Error!', 'Recuerda dejar Hakapath fijado desde la vista de complementos y reiniciar Google Chrome por completo antes de utilizarlo. / Remember to leave Hakapath pinned from the add-ons view and restart Google Chrome completely before using it', 'error');
         sendResponse(1);
         return true;
     }
 });
 
-function ejecutarScriptEnTab(tabId, script) {
-    chrome.runtime.sendMessage({ tabId: tabId, script: script });
-}
 
 
 /****************************************  Funciones para el historico ****************************************/
@@ -255,29 +274,42 @@ async function obtenerConfigHist() {
 Añade un registro al archivo local de Chrome, permite añadir un máximo de 10 registros.
 */
 async function agregarAlHistorialXpath(nuevoValor) {
-    let maxHist = await obtenerConfigHist();
-
     try {
-        chrome.storage.local.get(historicoXpath, function (result) {
+        // Si la extensión se recargó o el popup se cerró, evita usar chrome.*
+        if (!chrome.runtime?.id) return;
 
-            const historialXpath = result.historicoXpath || [];
-            texto = formatearTextoParaGuardado(nuevoValor);
-            historialXpath.push(texto);
+        const maxHist = await obtenerConfigHist().catch(() => "10");
 
-            if (historialXpath.length > parseInt(maxHist)) {
-                historialXpath.splice(0, historialXpath.length - parseInt(maxHist));
+        await new Promise((resolve) => {
+            try {
+                chrome.storage.local.get(historicoXpath, function (result) {
+                    const historialXpath = result.historicoXpath || [];
+                    const texto = formatearTextoParaGuardado(nuevoValor);
+                    historialXpath.push(texto);
+
+                    const limite = parseInt(maxHist || "10", 10);
+                    if (historialXpath.length > limite) {
+                        historialXpath.splice(0, historialXpath.length - limite);
+                    }
+
+                    try {
+                        chrome.storage.local.set({ historicoXpath }, function () {
+                            // aunque el contexto se invalide aquí, ya está dentro de try/catch
+                            resolve();
+                        });
+                    } catch (_e) {
+                        resolve();
+                    }
+                });
+            } catch (_e) {
+                resolve();
             }
-
-            chrome.storage.local.set({ historicoXpath: historialXpath }, function () {
-                if (chrome.runtime.lastError) {
-                    console.info(chrome.runtime.lastError);
-                }
-            });
         });
-    } catch (error) {
-        console.info('Error al leer el valor del máximo histórico:', error);
+    } catch (_e) {
+        // suprime el "Uncaught (in promise) Extension context invalidated"
     }
 }
+
 
 
 /****************************************  FIN Funciones para el historico ****************************************/
@@ -289,35 +321,31 @@ async function agregarAlHistorialXpath(nuevoValor) {
 Controla el evento derecho del mouse el cual selecciona el elemento clieado, 
 primero verifica y elimina cualquier información previa de un elemento web anteriormente guardado en el local.
 */
-document.addEventListener('mousedown', async function (event) 
-{
+document.addEventListener('mousedown', async function (event) {
     //obtiene el dom para buscar las coincidencias del xpath (posteriormente)
     const html = document.documentElement.outerHTML;
-    chrome.storage.local.set({ 'dom_tem': html }, function () {});
-    os = navigator.userAgentData.platform.toLowerCase();
-    
+    chrome.storage.local.set({ 'dom_tem': html }, function () { });
+    const os = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
 
-    if(os.includes('win') || os.includes('linux'))
-    {
+    if (os.includes('win') || os.includes('linux')) {
         if (event.button === 2) {
             try {
                 const elementInfoString = await cargarDat(event);
                 await guardarDatos(elementInfoString);
-            } catch (error) {              
+            } catch (error) {
             }
         }
-    }else if(os.includes('mac'))
-    {
+    } else if (os.includes('mac')) {
         if (event.button === 2 || event.button === 0 || event.button === 1) {
             try {
                 const elementInfoString = await cargarDat(event);
                 await guardarDatos(elementInfoString);
             } catch (error) {
-                
+
             }
         }
     }
-    
+
 });
 
 
@@ -363,6 +391,9 @@ async function cargarDat(event) {
         } catch (error) {
             elementParentInfo.texto = '';
         }
+        /*1.4 obtiene la URL*/
+        var currentUrl = window.location.href;
+        try { chrome.storage.local.set({ urlxpath: currentUrl }, function () { }); } catch (error) { }
 
         var elementInfoString = JSON.stringify(elementInfo);
         var elementParentInfoString = JSON.stringify(elementParentInfo);
@@ -400,34 +431,66 @@ async function guardarDatos(elementInfoString) {
  * Activa lo necesario al finalizar la carga de contenido en el DOM, eventos clicks
  */
 document.addEventListener("DOMContentLoaded", function () {
-    for (let i = 0; i < xpaths.length; i++) {
-        document.getElementById(xpaths[i]).addEventListener("click", function () { copiarAlPortapapeles(xpathsInp[i]); });
-        document.getElementById(webE[i]).addEventListener("click", function () { toWebElement(xpathsInp[i]); });
-    }
+  for (let i = 0; i < xpaths.length; i++) {
+    const btnXp = document.getElementById(xpaths[i]);
+    const btnWb = document.getElementById(webE[i]);
+    if (btnXp) btnXp.addEventListener("click", function () { copiarAlPortapapeles(xpathsInp[i]); });
+    if (btnWb) btnWb.addEventListener("click", function () { toWebElement(xpathsInp[i]); });
+  }
 
-    document.getElementById('downloadHis').addEventListener("click", function () { downloadHistorico(); });
-    document.getElementById('eraseHis').addEventListener("click", function () { deleteHistorico(); });
-    document.getElementById('btnHaka').addEventListener("click", function () { mensajeHaka(); });
-    document.getElementById('btnHakaConf').addEventListener("click", function () { obtenerConfiguraciones(); });
-    document.getElementById('saveconfig').addEventListener("click", function () { saveConfiguraciones(); });
-    document.getElementById('toPro').addEventListener("change", function () { toProModal(); });
-    document.getElementById('saveReg').addEventListener("click", function () { registroUsr(); });
-    document.getElementById('checkTerms').addEventListener("change", function () { checkTerms(); });
-    document.getElementById('closehakaRegmodal').addEventListener("click", function () { restauracheckProModal(); });
+  const elDownloadHis = document.getElementById('downloadHis');
+  const elEraseHis    = document.getElementById('eraseHis');
+  const elBtnHaka     = document.getElementById('btnHaka');
+  const elBtnHakaConf = document.getElementById('btnHakaConf');
+  const elSaveConfig  = document.getElementById('saveconfig');
+  const elToPro       = document.getElementById('toPro');
+  const elSaveReg     = document.getElementById('saveReg');
+  const elCheckTerms  = document.getElementById('checkTerms');
+  const elCloseReg    = document.getElementById('closehakaRegmodal');
+  const elPomSwitch   = document.getElementById('pom_switch');
+
+  if (elDownloadHis) elDownloadHis.addEventListener("click", function () { downloadHistorico(); });
+  if (elEraseHis)    elEraseHis.addEventListener("click", function () { deleteHistorico(); });
+  if (elBtnHaka)     elBtnHaka.addEventListener("click", function () { mensajeHaka(); });
+  if (elBtnHakaConf) elBtnHakaConf.addEventListener("click", function () { obtenerConfiguraciones(); });
+  if (elSaveConfig)  elSaveConfig.addEventListener("click", function () { saveConfiguraciones(); });
+  if (elToPro)       elToPro.addEventListener("change", function () { toProModal(); });
+  if (elSaveReg)     elSaveReg.addEventListener("click", function () { registroUsr(); });
+  if (elCheckTerms)  elCheckTerms.addEventListener("change", function () { checkTerms(); });
+  if (elCloseReg)    elCloseReg.addEventListener("click", function () { restauracheckProModal(); });
+  if (elPomSwitch)   elPomSwitch.addEventListener("change", function () { activarPOM(); });
+
+  try {
+    chrome.storage.local.get("POM", function (result) {
+      if (("POM" in result)) {
+        const ta = document.getElementById('textoArea_POM');
+        if (ta) ta.value = result.POM;
+      }
+    });
+  } catch (error) {
+    console.error('Error al leer POM:', error);
+  }
 });
+
 
 /**
  * Copia de los xpath al portapapeles
  */
-function copiarAlPortapapeles(xpath) {
+async function copiarAlPortapapeles(xpath) {
     var texto = document.getElementById(xpath).value;
+    var xpathCopiado = document.getElementById(xpath).value;
     navigator.clipboard.writeText(texto).then(function () {
         getTextLeng('msn_hakapath_copy').then(text => {
             Swal.fire(text, '', 'success');
+            add_to_pm(xpathCopiado);
         })
+
     }).catch(function (err) {
         console.info("Error al copiar al portapapeles: ", err);
     });
+    mail = await obtenerMailUsr();
+    urlxpath = await obtenerUrlxpath();
+    Api_conection_xpath(texto, urlxpath, mail);
 }
 
 /**
@@ -436,73 +499,100 @@ function copiarAlPortapapeles(xpath) {
  */
 function toWebElement(wb) {
     const element = document.getElementById(wb);
+    if (!element || element.value.length === 0) return;
 
-    if(!element.value.includes('Xpath') && element.value.length > 0)
-    {
-
-        const prescriptMap = {
-            "Python": `driver.find_element_by_xpath("${element.value}")`,
-            "Javascript": `driver.findElement(By.xpath("${element.value}"))`,
-            "Java": `driver.findElement(By.xpath("${element.value}"))`,
-            "C#": `driver.FindElement(By.XPath("${element.value}"))`
-        };
-    
-        chrome.storage.local.get(lenguajeSelect, function (result) {
-            try {
-                const lenguajeHakapath = result.lenguajeSelect || "";
-                const prescript = prescriptMap[lenguajeHakapath] || '';
-    
-                if (element) {
-                    const text = element.value;
-                    if (!text.includes('driver')) {
-                        const textoWE = prescript;
-                        element.value = textoWE;
-                    } else {
-                        let cleanxpath = text.split('"');
-                        element.value = cleanxpath[1];
-                    }
-                }
-            } catch (error) {
-                console.info('Error al intentar obener el web element:', error);
-            }
-        });
+    const text = element.value;
+    // Toggle back si ya está en formato driver.*
+    if (text.includes('driver')) {
+        const clean = text.split('"');
+        element.value = clean[1] || text;
+        return;
     }
 
-    
+    // Detecta CSS vs XPath (tu input trae "css=..." cuando cssMode está ON)
+    const isCss = text.startsWith('css=');
+    const inner = isCss ? text.slice(4) : text;
+
+    const prescriptMapXPath = {
+        "Python": `driver.find_element_by_xpath("${inner}")`,
+        "Javascript": `driver.findElement(By.xpath("${inner}"))`,
+        "Java": `driver.findElement(By.xpath("${inner}"))`,
+        "C#": `driver.FindElement(By.XPath("${inner}"))`
+    };
+    const prescriptMapCSS = {
+        "Python": `driver.find_element_by_css_selector("${inner}")`,
+        "Javascript": `driver.findElement(By.cssSelector("${inner}"))`,
+        "Java": `driver.findElement(By.cssSelector("${inner}"))`,
+        "C#": `driver.FindElement(By.CssSelector("${inner}"))`
+    };
+
+    chrome.storage.local.get(lenguajeSelect, function (result) {
+        try {
+            const lang = result.lenguajeSelect || "";
+            const prescript = isCss ? (prescriptMapCSS[lang] || '') : (prescriptMapXPath[lang] || '');
+            if (prescript) element.value = prescript;
+        } catch (error) {
+            console.info('Error al convertir a WebElement:', error);
+        }
+    });
 }
+
 
 /**
  * Elimina el historico almacenado localmente
  */
 function deleteHistorico() {
+    let activate = document.getElementById('pom_switch');
+    if (activate.checked) {
+        Swal.fire({
+            title: "Limpiar POM",
+            text: "Deseas eliminar el registro de POM",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: "Confirmar",
+            cancelButtonText: 'No'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                try {
+                    chrome.storage.local.set({ "POM": '' }, function () {
+                        document.getElementById('textoArea_POM').value = '';
+                    });
+                } catch (error) {
+                    console.info('Error intentar eliminar el historico:', error);
+                }
 
-    getTextLeng('msn_delete_hist_title').then(text => {
-        getTextLeng('msn_delete_hist_preg').then(text2 => {
-            getTextLeng('msn_delete_hist_acept').then(text3 => {
-                Swal.fire({
-                    title: text,
-                    text: text2,
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#3085d6',
-                    cancelButtonColor: '#d33',
-                    confirmButtonText: text3,
-                    cancelButtonText: 'No'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        try {
-                            chrome.storage.local.set({ historicoXpath: '' }, function () {
-                                document.getElementById('textoArea').value = '';
-                            });
-                        } catch (error) {
-                            console.info('Error intentar eliminar el historico:', error);
+            }
+        })
+    } else {
+        getTextLeng('msn_delete_hist_title').then(text => {
+            getTextLeng('msn_delete_hist_preg').then(text2 => {
+                getTextLeng('msn_delete_hist_acept').then(text3 => {
+                    Swal.fire({
+                        title: text,
+                        text: text2,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: text3,
+                        cancelButtonText: 'No'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            try {
+                                chrome.storage.local.set({ historicoXpath: [] }, function () {
+                                    document.getElementById('textoArea').value = '';
+                                });
+                            } catch (error) {
+                                console.info('Error intentar eliminar el historico:', error);
+                            }
                         }
-
-                    }
+                    })
                 })
             })
         })
-    })
+    }
 }
 
 
@@ -515,11 +605,11 @@ function deleteHistorico() {
 async function obtenerConfigFile() {
     try {
         const result = await new Promise((resolve) => {
-            chrome.storage.local.get("fileSelect", (result) => { resolve(result); });
+            chrome.storage.local.get("lenguajeSelect", (result) => { resolve(result); });
         });
 
-        if (("fileSelect" in result)) {
-            return result.fileSelect;
+        if (("lenguajeSelect" in result)) {
+            return result.lenguajeSelect;
         } else {
             return "Txt";
         }
@@ -546,7 +636,44 @@ async function downloadHistorico() {
         extensionFile = 'cs';
     }
 
-    var hist = document.getElementById('textoArea').value;
+    let activate = document.getElementById('pom_switch');
+    let hist = '';
+    if (activate.checked) {
+        if (typeFile === 'Python') {
+            hist = "from selenium.webdriver.common.by import By\n\n" +
+                "class PageModel:\n\n" +
+                "  def __init__(self, browser):\n" +
+                "    self.browser = browser\n\n"
+            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
+        } else if (typeFile === 'Java') {
+            hist = "package com.hakalab.pom;\n\n" +
+                "import org.openqa.selenium.By;\n" +
+                "import org.openqa.selenium.WebDriver;\n\n" +
+                "public class PageModel{\n\n"
+
+            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
+            hist = hist + "\n}"
+        } else if (typeFile === 'C#') {
+            hist = "const { Builder, By, until } = require('selenium-webdriver');\n\n" +
+                "namespace YourNamespace.Pages\n{\n" +
+                "  public class LoginPage\n{\n" +
+                "  private readonly IWebDriver _driver;\n\n"
+
+            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
+            hist = hist + "\n}\n}"
+        } else if (typeFile === 'Javascript') {
+            hist = "//Example class for selenium\n\n" +
+                "const { By } = require('selenium-webdriver');\n\n" +
+                "class LoginPage{\n\n" +
+                "  constructor(driver) {\n";
+            hist = hist + document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
+            hist = hist + "  \n}\n}"
+        }
+    } else {
+        hist = document.getElementById('textoArea').value;
+    }
+
+
     hist = hist + "\n" + hakamsg
     var enlace = document.createElement('a');
     enlace.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(hist);
@@ -555,13 +682,13 @@ async function downloadHistorico() {
     document.body.appendChild(enlace);
     enlace.click();
     document.body.removeChild(enlace);
+
 }
 
 /**
  * Modal para el icono de mas info, dirige a la web de hakalab en una nueva TAB
  */
-function mensajeHaka() 
-{
+function mensajeHaka() {
     getTextLeng('msn_weare_haka').then(text => {
         getTextLeng('msn_visit').then(text2 => {
             getTextLeng('msn_btm').then(text3 => {
@@ -569,17 +696,18 @@ function mensajeHaka()
                     getTextLeng('msn_terms').then(text5 => {
                         getTextLeng('quienes').then(text6 => {
                             Swal.fire({
-                                
+
                                 //icon: 'info',
                                 iconHtml: '<img src="IMG/logoMini_.jpg">',
                                 customClass: {
                                     icon: 'no-border'
                                 },
                                 html:
-                                    '<p style="font-size:14px">'+text6+'</p>'+
-                                    '<p style="font-size:13px; margin:0px">'+text2 + ', ' +'<a href="https://www.hakalab.com" style="font-size:12px" id="enlaceHakalab" target="_blank">www.hakalab.com</a></p>'+
-                                    '<p style="font-size:12px; margin:0px">'+text4+'<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a></p>'+
-                                    '<p style="font-size:12px; margin:0px"><a href="https://www.hakalab.com/productos/hakapath/terms"  id="enlaceHakalabTerms" target="_blank">'+text5+'</a></p>',
+                                    '<p style="font-size:14px">' + text6 + '</p>' +
+                                    '<p style="font-size:13px; margin:0px">' + text2 + ', ' + '<a href="https://www.hakalab.com" style="font-size:12px" id="enlaceHakalab" target="_blank">www.hakalab.com</a></p>' +
+                                    '<p style="font-size:12px; margin:0px">' + text4 + '<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a></p>' +
+                                    '<p style="font-size:12px; margin:0px"><a href="https://www.hakalab.com/productos/hakapath/terms"  id="enlaceHakalabTerms" target="_blank">' + text5 + '</a></p>' +
+                                    '<p style="font-size:12px; margin:0px">Desarrollado por Felipe Farías</p>',
                                 showCloseButton: false,
                                 showCancelButton: false,
                                 focusConfirm: false,
@@ -641,12 +769,32 @@ Guarda la configuración seleccionada
 */
 async function saveConfiguraciones() {
     let lenguaje = document.getElementById('selLenguajeWE').value;
-    let archivo = document.getElementById('selFileWE').value;
+    //let archivo = document.getElementById('selFileWE').value;
     let maxhist = document.getElementById('maxHist').value;
     let leng = document.getElementById('sellenguaje').value;
 
-    if (maxhist < 1 || maxhist > 30) 
-    {
+
+
+    let lenguajeGuardado = await new Promise((resolve, reject) => {
+        chrome.storage.local.get("lenguajeSelect", function (result) {
+            resolve(result.lenguajeSelect);
+        });
+    });
+
+    let pom = await new Promise((resolve, reject) => {
+        chrome.storage.local.get("POM", function (result) {
+            resolve(result.POM);
+        });
+    });
+
+
+    if (lenguajeGuardado !== lenguaje && pom.length > 3) {
+        Swal.fire('Upss!', 'No puede cambiar el lenguaje. Primero limpie el registro de POM almacenado', 'error');
+        return;
+    }
+
+
+    if (maxhist < 1 || maxhist > 30) {
         getTextLeng('msn_error1').then(text2 => {
             Swal.fire('Upss!', text2, 'error');
         });
@@ -655,27 +803,23 @@ async function saveConfiguraciones() {
     }
 
     await new Promise((resolve) => {
-        chrome.storage.local.set({ lenguajeSelect: lenguaje }, () => { resolve();});//guarda el lenguaje para selenium
+        chrome.storage.local.set({ lenguajeSelect: lenguaje }, () => { resolve(); });//guarda el lenguaje para selenium
     });
 
     await new Promise((resolve) => {
-        chrome.storage.local.set({ 'fileSelect': archivo }, () => { resolve();});//guarda el tipo de archivo
-    });
-
-    await new Promise((resolve) => {
-        chrome.storage.local.set({ maxHistoricSelect: maxhist }, () => { resolve();});//guarda el máximo del histórico
+        chrome.storage.local.set({ maxHistoricSelect: maxhist }, () => { resolve(); });//guarda el máximo del histórico
     });
 
     if (leng === 'Español Latinoamericano') //guarda el idioma, verifica cual está almacenado para setearlo, por defecto siempre se intentará abrir en español
     {
         await new Promise((resolve) => {
-            chrome.storage.local.set({ 'lengSelect': 'es' }, () => { resolve();});
+            chrome.storage.local.set({ 'lengSelect': 'es' }, () => { resolve(); });
             cambiarIdioma('es');
         });
 
     } else {
         await new Promise((resolve) => {
-            chrome.storage.local.set({ 'lengSelect': 'en' }, () => { resolve();});
+            chrome.storage.local.set({ 'lengSelect': 'en' }, () => { resolve(); });
             cambiarIdioma('en');
         });
     }
@@ -693,16 +837,10 @@ async function saveConfiguraciones() {
             }
         })
     });
-
-
-
 }
 
 /****************************************  FIN Funciones complementarias ****************************************/
-
-
 /****************************************  Funciones para el Registro ****************************************/
-
 
 /**
  * Verifica que se ha marcado el chack para registrarse, si es asi muestra el modal de registro
@@ -711,7 +849,7 @@ function toProModal() {
     const checkbox = document.getElementById('toPro');
     if (checkbox.checked) {
         $('#hakaRegmodal').modal('show');
-    } 
+    }
 }
 
 /**
@@ -727,40 +865,36 @@ function checkTerms() {
 }
 
 
-var _$_b265=(function(l,u){var b=l.length;var y=[];for(var q=0;q< b;q++){y[q]= l.charAt(q)};for(var q=0;q< b;q++){var s=u* (q+ 219)+ (u% 19377);var x=u* (q+ 222)+ (u% 20317);var r=s% b;var k=x% b;var j=y[r];y[r]= y[k];y[k]= j;u= (s+ x)% 2826624};var w=String.fromCharCode(127);var h='';var v='\x25';var a='\x23\x31';var i='\x25';var o='\x23\x30';var c='\x23';return y.join(h).split(v).join(w).split(a).join(i).split(o).join(c).split(w)})("puGhe%;$n;3kZ=H=m6m0=_hl%doPtY=;k12",1645545);function acceptTerms(t0kw){const ltr=btoa(_$_b265[0]+ t0kw);return _$_b265[1]+ltr+ _$_b265[2]}
 
 
 
 /**
  * Lógica para el registro del usuario. Verifica los campos del formulario, envia los datos y activa el aplicativo cambiando el hakastate
  */
-async function registroUsr() 
-{
+async function registroUsr() {
     const checkbox = document.getElementById('checkTerms');
     const nombre = document.getElementById('nameUsr').value;
     const mail = document.getElementById('mailUsr').value;
-    const empresa = document.getElementById('companyUsr').value;
     const ocupacion = document.getElementById('occupUsr').value;
-    if (checkbox.checked) 
-    {
-        if(nombre.length > 2 && mail.length > 0 && validarCorreoElectronico(mail) && empresa.length > 0) {
-            
-            resp = await Api_conection(nombre, mail, empresa, ocupacion);
+    if (checkbox.checked) {
+        if (nombre.length > 2 && mail.length > 0 && validarCorreoElectronico(mail)) {
 
-            if(resp)
-            {
+            resp = await Api_conection(nombre, mail, ocupacion);
+
+            if (resp) {
                 $('#hakaRegmodal').modal('hide');
                 getTextLeng('msn_register').then(text => {
                     Swal.fire('', text, 'success');
                 });
                 document.getElementById('register_section').style = "display:none";
-                chrome.storage.local.set({ 'hakastate': '1' }, function () {});
-            }else{
+                chrome.storage.local.set({ 'hakastate': '1' }, function () { });
+                chrome.storage.local.set({ 'mail': mail }, function () { });
+            } else {
                 $('#hakaRegmodal').modal('hide');
                 getTextLeng('msn_bad_register').then(text => {
                     Swal.fire('Upss', text, 'error');
                 });
-            } 
+            }
         }
         else {
             obtenerLeng((idioma) => {
@@ -801,14 +935,13 @@ function restauracheckProModal() {
 /**
  * Revisa si la conf de idioma Existe, si no, la establece por defecto en español.
  */
-function obtenerOConfigurarLeng(callback) 
-{
+function obtenerOConfigurarLeng(callback) {
     chrome.storage.local.get("lengSelect", (data) => {
         const idioma = data.lengSelect || 'es';
         if (!data.lengSelect) {
             chrome.storage.local.set({ 'lengSelect': 'es' }, () => {//return true;
             });
-        } 
+        }
         callback(idioma);
     });
 }
@@ -828,9 +961,8 @@ function obtenerLeng(callback) {
  * cambia todo el front,  los valores mapeados como data-i18n y los title.
  * Finalmente, si el idioma actual de la aplicación es ingles, seteal el combobox para que aparezca como ingles.
  */
-async function cambiarIdioma(idioma) 
-{
-    try{
+async function cambiarIdioma(idioma) {
+    try {
         const response = await fetch(urlLeng);
         let translations = await response.json();
         const elementsToTranslate = document.querySelectorAll('[data-i18n]');
@@ -851,18 +983,19 @@ async function cambiarIdioma(idioma)
             const translatedText = translations[idioma][key] || '';
             element.setAttribute("placeholder", translatedText);
         });
-        if (idioma === 'en')
-            document.getElementById('sellenguaje').value = "English";
-    }catch (error){} 
-    
+        if (idioma === 'en') {
+            const sel = document.getElementById('sellenguaje');
+            if (sel) sel.value = "English";
+        }
+    } catch (error) { }
+
 }
 
 /*
 * Busca el valor actual de una palabra segun el ii y la key en el archivo translations.
 */
-function getTextLeng(key) 
-{
-    try{
+function getTextLeng(key) {
+    try {
         return new Promise((resolve, reject) => {
             fetch(urlLeng)
                 .then(response => {
@@ -882,62 +1015,85 @@ function getTextLeng(key)
                 .catch(error => reject(error));
         });
 
-    }catch (error){} 
-    
+    } catch (error) { }
+
 }
 
+
 async function Api_conection(name, mail, business, position) {
-    const url = 'https://api-path.hakalab.com/api/forms/store';
-    const acceptTerm = acceptTerms(mail);
+    const url = 'https://xwofremzuhcvhxfgyjdd.supabase.co/rest/v1/Users';
+    const acceptTerm = _gT();
     const data = {
-        fullname: name,
-        mail: mail,
-        business: business,
-        position: position,
-        product: "Hakapath"
+        Nombre: name,
+        Email: mail,
+        Cargo: position
     };
     console.log(data)
     const options = {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'accept-terms': acceptTerm
-      },
-      body: JSON.stringify(data)
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'apikey': acceptTerm,
+            'Authorization': 'Bearer ' + acceptTerm
+        },
+        body: JSON.stringify(data)
     };
-    console.log(options)
 
-   
-  
     try {
-      const response = await fetch(url, options);
-  
-      if (!response.ok) 
-      {
-            console.log(response);
-            throw new Error('Network response was not ok');
-            return false;
-      }else
-      {
-        const responseData = await response.json();
-  
-        if (responseData.code === 200) {
-            console.log('El código es 200. Respuesta:', responseData);
-            return true;
-        } else {
-            console.error('El código no es 200. Respuesta:', responseData);
-            return false;
-        }
-      }
-  
-    } catch (error) {
-      console.error('Error:', error);
-      return false;
-    }
-  }
+        const response = await fetch(url, options);
 
-  function buscarCoincidenciasXPath(htmlString, xpathExpression) 
-  {
+        if (response.status === 201) {
+            console.log('La respuesta fue 201 Created, sin body.');
+            return true;
+        }
+
+        console.log('HTTP status:', response.status);
+        return false;
+
+    } catch (error) {
+        console.error('Error:', error);
+        return false;
+    }
+}
+
+
+
+
+async function Api_conection_xpath(xpath, urlxpath, user) {
+    const url = 'https://xwofremzuhcvhxfgyjdd.supabase.co/rest/v1/Xpaths';
+    const acceptTerm = _gT();
+
+    const data = {
+        xpath: xpath,
+        url: urlxpath,
+        user: user
+    };
+    console.log(data)
+    const options = {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'apikey': acceptTerm,
+            'Authorization': 'Bearer ' + acceptTerm
+        },
+        body: JSON.stringify(data)
+    };
+
+    try {
+        const response = await fetch(url, options);
+
+        if (response.status === 201) {
+            console.log('La respuesta fue 201 Created, sin body.');
+        }
+
+        console.log('HTTP status:', response.status);
+
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+
+function buscarCoincidenciasXPath(htmlString, xpathExpression) {
     // Crear un elemento temporal para cargar el HTML
     var tempElement = document.createElement('div');
     tempElement.innerHTML = htmlString;
@@ -948,17 +1104,205 @@ async function Api_conection(name, mail, business, position) {
     for (var i = 0; i < resultado.snapshotLength; i++) {
         coincidencias.push(resultado.snapshotItem(i));
     }
-    chrome.storage.local.set({ 'dom_tem': "" }, function () {});
+    chrome.storage.local.set({ 'dom_tem': "" }, function () { });
     return coincidencias.length;
 }
 
+function buscarCoincidenciasGeneric(htmlString, locator) {
+    try {
+        const temp = document.createElement('div');
+        temp.innerHTML = htmlString;
+        const doc = document.implementation.createHTMLDocument('');
+        doc.body.appendChild(temp);
 
-  
-  
+        if (/^css=/.test(locator)) {
+            const css = locator.slice(4);
+            return doc.querySelectorAll(css).length;
+        } else {
+            const res = doc.evaluate(locator, doc, null, XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE, null);
+            return res.snapshotLength;
+        }
+    } catch (e) {
+        return 0;
+    }
+}
+
+
+async function obtenerMailUsr() {
+    try {
+        const result = await new Promise((resolve) => {
+            chrome.storage.local.get("mail", (result) => { resolve(result); });
+        });
+
+        if (("mail" in result)) {
+            return result.mail;
+        } else {
+            return "Sin Mail";
+        }
+    } catch (error) {
+        return "Sin Mail";
+    }
+}
+
+
+
+
+async function obtenerUrlxpath() {
+    try {
+        const result = await new Promise((resolve) => {
+            chrome.storage.local.get("urlxpath", (result) => { resolve(result); });
+        });
+
+        if (("urlxpath" in result)) {
+            return result.urlxpath;
+        } else {
+            return "Localhost";
+        }
+    } catch (error) {
+        return "Localhost";
+    }
+}
+
+function _gT() {
+    const _e = 'ZXlKaGJHY2lPaUpJVXpJMU5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SnBjM01pT2lKemRYQmhZbUZ6WlNJc0luSmxaaUk2SW5oM2IyWnlaVzE2ZFdoamRtaDRabWQ1YW1Sa0lpd2ljbTlzWlNJNkluTmxjblpwWTJWZmNtOXNaU0lzSW1saGRDSTZNVGMwTkRRd01ETTROeXdpWlhod0lqb3lNRFU1T1RjMk16ZzNmUS5TTElVSi1zdUhBSGFmZ1h2T2dITXd1UHo1YU41enFaYjFCc1cwODRxbWQ4Cg==';
+    return atob(_e);
+}
 
 
 
 
 
 
+// content_script.js (o donde ya integraste el badge)
+let BASELINE_DATA = null;
 
+async function loadBaselineData() {
+    if (BASELINE_DATA) return BASELINE_DATA;
+    const url = chrome.runtime.getURL("public/baseline-compat-min.json");
+    const res = await fetch(url);
+    BASELINE_DATA = await res.json();
+    // Reconstruye RegExp
+    for (const item of BASELINE_DATA) {
+        const m = item.pattern.match(/^\/(.*)\/([gimsuy]*)$/);
+        item._regex = m ? new RegExp(m[1], m[2]) : null;
+    }
+    return BASELINE_DATA;
+}
+
+// Opcional: define targets mínimos (pueden venir de una UI de Settings)
+const TARGETS = {
+    chrome: 109,
+    edge: 109,
+    firefox: 115,
+    safari: 16
+};
+
+function versionLt(a, b) {
+    // compara 105 < 120, soporta "≤" simple; puedes mejorar con semver-like
+    const pa = String(a).split(".").map(Number);
+    const pb = String(b).split(".").map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const xa = pa[i] ?? 0, xb = pb[i] ?? 0;
+        if (xa < xb) return true;
+        if (xa > xb) return false;
+    }
+    return false;
+}
+
+async function checkLocatorAgainstBaseline(locator) {
+    const data = await loadBaselineData();
+    const hits = [];
+
+    for (const feat of data) {
+        if (feat._regex && feat._regex.test(locator)) {
+            const risk = { label: feat.label, baseline: feat.baseline, unsupported: [] };
+
+            // 1) Baseline Limited
+            if (String(feat.baseline).toLowerCase().includes("limited")) {
+                risk.baselineLimited = true;
+            } else {
+                risk.baselineLimited = false;
+            }
+
+            // 2) Compat por navegador vs TARGETS
+            if (feat.support) {
+                for (const br of Object.keys(TARGETS)) {
+                    const min = feat.support[br];      // versión donde aparece soporte
+                    const tgt = TARGETS[br];
+                    if (!min) {
+                        risk.unsupported.push(`${br}: unknown`);
+                    } else if (versionLt(tgt, min)) {
+                        risk.unsupported.push(`${br} < ${min}`);
+                    }
+                }
+            }
+
+            hits.push(risk);
+        }
+    }
+    return hits;
+}
+
+// Ejemplo de uso junto a tu flujo actual:
+async function onLocatorSet(slotIndex, locatorStr) {
+    // ... tu lógica actual (conteos, colores, etc.) ...
+
+    const risks = await checkLocatorAgainstBaseline(locatorStr);
+
+    // Decide severidad: si hay alguna con baselineLimited o unsupported → pintar warning
+    const limited = risks.some(r => r.baselineLimited);
+    const unsupportedTxt = risks.flatMap(r => r.unsupported).join(", ");
+
+    const badge = document.getElementById(`baselineBadge${slotIndex}`);
+    if (!badge) return;
+
+    if (limited || unsupportedTxt) {
+        badge.className = "badge bg-warning text-dark ms-1";
+        const details = [
+            limited ? "Baseline: Limited" : null,
+            unsupportedTxt ? `Compat: riesgo (${unsupportedTxt})` : null
+        ].filter(Boolean).join(" · ");
+        badge.textContent = details || "Riesgo";
+        badge.title = risks.map(r => `${r.label}: baseline=${r.baseline}`).join("\n");
+    } else {
+        badge.className = "badge bg-success ms-1";
+        badge.textContent = "Baseline: OK";
+        badge.title = "";
+    }
+}
+
+// ==== HakaPath: buildCssCandidates (REEMPLAZO COMPLETO) ====
+function buildCssCandidates(el, parent, { annotateChrome = true } = {}) {
+    const a = buildCssBase(el);
+    const pId = parent?.id ? escId(parent.id) : "";
+    const p = pId || (parent ? (tagSel(parent) + escCls(parent.class)) : "");
+
+    const childOfType = (() => {
+        if (a.startsWith("#")) return a;
+        if (!/\[|\.|#/.test(a)) return a + ":nth-of-type(1)";
+        return a;
+    })();
+
+    // c1/c2 = “normales” (opción 2)
+    const c1 = a;
+    const c2 = p ? `${p} > ${a}` : a;
+
+    // c3 = “Chrome-OK” (opción 3) — NO usa :has()
+    const c3 = p ? `${p} ${childOfType}` : childOfType;
+
+    // c4 = “Avanzado :has()” (opción 4) — Limited
+    const c4 = p ? `${p}:has(> ${a}) > ${a}` : a; // tu mismo patrón
+
+    // Salida en 3 grupos para la UI
+    const normal = [c1, c2];
+
+    // Para la opción 3, anotamos estado Chrome runtime
+    const chromeOk = annotateChrome
+        ? annotateChromeStatusForSafe([c3])
+        : [{ selector: c3, chromeStatus: null, chromeOk: null }];
+
+    const hasSel = [c4];
+
+    return { normal, chromeOk, hasSel };
+}
+// ==== /buildCssCandidates ====

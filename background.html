@@ -11,11 +11,37 @@
         .no-border {
             border: 0;
         }
+
+        /* badges Baseline */
+        .badge-baseline {
+            display: inline-block;
+            padding: .25rem .5rem;
+            border-radius: 999px;
+            font-size: 12px;
+            margin-left: 6px;
+        }
+
+        .badge-ok {
+            background: #1f3a2a;
+            color: #b9f6c1;
+        }
+
+        .badge-warn {
+            background: #3a351f;
+            color: #ffe8a3;
+        }
+
+        .badge-neutral {
+            background: #3a455a;
+            color: #e7ecf3;
+        }
+
     </style>
 </head>
 
 <body class="container-fluid">
-    <div class="bg-primary text-white d-flex align-items-center justify-content-between mb-2" style="background-color: #231F51;">
+    <div class="bg-primary text-white d-flex align-items-center justify-content-between mb-2"
+        style="background-color: #231F51;">
         <img src="IMG/logo_color.png" alt="Descripción de la imagen" class="mx-auto" style="height: 40px;">
         <button class="btn btn-sm btn-dark" type="submit" id="btnHaka" data-bs-toggle="tooltip" title="Quienes Somos">
             <i class='fa fa-commenting-o' style='font-size:18px'></i>
@@ -30,64 +56,105 @@
         <div class="row">
             <div class="col-12"><label data-i18n="title_result">:</label></div>
         </div>
+        <div class="row mb-2">
+            <div class="col-12 d-flex align-items-center gap-2">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="cssModeSwitch">
+                    <label class="form-check-label" for="cssModeSwitch">Crear CSS selectors</label>
+                </div>
+                <small class="text-muted">(si está desactivado, se generarán XPaths)</small>
+            </div>
+        </div>
+
+        <!-- Slot 1 -->
         <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes1">
-                
-            </button>  
+            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes1"></button>
+            <!-- NUEVO: badge Baseline -->
+            <span id="baselineBadge1" class="badge-baseline badge-neutral">Baseline</span>
             <input type="text" class="form-control form-control-sm" disabled="true" id="xpath1"
                 placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb1" data-bs-toggle="tooltip" title="title_towe"><i
-                    class='fa fa-code' style='font-size:19px'></i></button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp1" data-bs-toggle="tooltip" title="title_copy"><i
-                    class='fa fa-copy' style='font-size:19px'></i></button>
+            <button class="btn btn-sm btn-dark" type="submit" id="btnwb1" data-bs-toggle="tooltip" title="title_towe">
+                <i class='fa fa-code' style='font-size:19px'></i>
+            </button>
+            <button class="btn btn-sm btn-info" type="submit" id="btnxp1" data-bs-toggle="tooltip" title="title_copy">
+                <i class='fa fa-copy' style='font-size:19px'></i>
+            </button>
         </div>
+
+        <!-- Slot 2 -->
         <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes2">
-                
-            </button>  
+            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes2"></button>
+            <!-- NUEVO -->
+            <span id="baselineBadge2" class="badge-baseline badge-neutral">Baseline</span>
             <input type="text" class="form-control form-control-sm" disabled="true" id="xpath2"
                 placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb2" data-bs-toggle="tooltip" title="title_towe"><i
-                    class='fa fa-code' style='font-size:19px'></i></button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp2" data-bs-toggle="tooltip" title="title_copy"><i
-                    class='fa fa-copy' style='font-size:19px'></i></button>
+            <button class="btn btn-sm btn-dark" type="submit" id="btnwb2" data-bs-toggle="tooltip" title="title_towe">
+                <i class='fa fa-code' style='font-size:19px'></i>
+            </button>
+            <button class="btn btn-sm btn-info" type="submit" id="btnxp2" data-bs-toggle="tooltip" title="title_copy">
+                <i class='fa fa-copy' style='font-size:19px'></i>
+            </button>
         </div>
+
+        <!-- Slot 3 -->
         <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes3">
-                
-            </button>  
+            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes3"></button>
+            <!-- NUEVO -->
+            <span id="baselineBadge3" class="badge-baseline badge-neutral">Baseline</span>
             <input type="text" class="form-control form-control-sm" disabled="true" id="xpath3"
                 placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb3" data-bs-toggle="tooltip" title="title_towe"><i
-                    class='fa fa-code' style='font-size:19px'></i></button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp3" data-bs-toggle="tooltip" title="title_copy"><i
-                    class='fa fa-copy' style='font-size:19px'></i></button>
+            <button class="btn btn-sm btn-dark" type="submit" id="btnwb3" data-bs-toggle="tooltip" title="title_towe">
+                <i class='fa fa-code' style='font-size:19px'></i>
+            </button>
+            <button class="btn btn-sm btn-info" type="submit" id="btnxp3" data-bs-toggle="tooltip" title="title_copy">
+                <i class='fa fa-copy' style='font-size:19px'></i>
+            </button>
         </div>
+
+        <!-- Slot 4 -->
         <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes4">
-                
-            </button>  
+            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes4"></button>
+            <!-- NUEVO -->
+            <span id="baselineBadge4" class="badge-baseline badge-neutral">Baseline</span>
             <input type="text" class="form-control form-control-sm" disabled="true" id="xpath4"
                 placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb4" data-bs-toggle="tooltip" title="title_towe"><i
-                    class='fa fa-code' style='font-size:19px'></i></button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp4" data-bs-toggle="tooltip" title="title_copy"><i
-                    class='fa fa-copy' style='font-size:19px'></i></button>
+            <button class="btn btn-sm btn-dark" type="submit" id="btnwb4" data-bs-toggle="tooltip" title="title_towe">
+                <i class='fa fa-code' style='font-size:19px'></i>
+            </button>
+            <button class="btn btn-sm btn-info" type="submit" id="btnxp4" data-bs-toggle="tooltip" title="title_copy">
+                <i class='fa fa-copy' style='font-size:19px'></i>
+            </button>
         </div>
+
+        <!--Sección historico / Generación de POM-->
         <div class="row mb-3">
             <div class="col-11">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" disabled id="pom_switch" name="darkmode" value="yes"
+                        checked="true">
+                    <label class="form-check-label" for="mySwitch" id="POM_Label">Crear POM</label>
+                    <label class="form-check-label" for="mySwitch" id="Historico_Label" style="display: none;">Registrar
+                        Historico</label>
+                </div>
                 <div class="form-group">
-                    <label data-i18n="historical"></label>
-                    <textarea class="form-control form-control-sm" id="textoArea" rows="6"></textarea>
+                    <!--<label data-i18n="historical"></label>-->
+                    <textarea class="form-control form-control-sm" id="textoArea" style="display: none;"
+                        rows="6"></textarea>
+                    <textarea class="form-control form-control-sm" id="textoArea_POM" rows="6"></textarea>
                 </div>
             </div>
             <div class="col-1 d-flex flex-column align-items-center justify-content-center">
                 <button class="btn btn-sm btn-dark mb-2" type="submit" id="downloadHis" data-bs-toggle="tooltip"
-                    title="title_downHist"><i class='fa fa-cloud-download' style='font-size:19px'></i></button>
+                    title="title_downHist">
+                    <i class='fa fa-cloud-download' style='font-size:19px'></i>
+                </button>
                 <button class="btn btn-sm btn-warning mb-2" type="submit" id="eraseHis" data-bs-toggle="tooltip"
-                    title="title_cleanHis"><i class='fa fa-magic' style='font-size:19px'></i></button>
+                    title="title_cleanHis">
+                    <i class='fa fa-magic' style='font-size:19px'></i>
+                </button>
             </div>
         </div>
+
         <div class="row mb-3" id="register_section">
             <div class="col-11">
                 <div class="form-check form-switch">
@@ -102,7 +169,8 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
-                    <img src="IMG/icon48.png" style="height: 24px; margin-right: 10px;" alt="logo haka" class="img-icon">
+                    <img src="IMG/icon48.png" style="height: 24px; margin-right: 10px;" alt="logo haka"
+                        class="img-icon">
                     <h5 class="modal-title" data-i18n="config"></h5>
                     <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
                 </div>
@@ -117,20 +185,8 @@
                                 <option>C#</option>
                             </select>
                         </div>
+                    </div>
 
-                    </div>
-                    <div class="row mb-2">
-                        <div class="offset-2 col-8">
-                            <label for="selFileWE" class="form-label" data-i18n="config_file"></label>
-                            <select class="form-select form-select-sm" id="selFileWE" name="selFileWE">
-                                <option>Txt</option>
-                                <option>Python</option>
-                                <option>Java</option>
-                                <option>Javascript</option>
-                                <option>C#</option>
-                            </select>
-                        </div>
-                    </div>
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="sellenguaje" class="form-label" data-i18n="config_leng_sel"></label>
@@ -140,14 +196,15 @@
                             </select>
                         </div>
                     </div>
+
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="maxHist" class="form-label" data-i18n="config_maxhis">:</label>
                             <input type="number" placeholder="max 30" min="1" max="30" maxlength="2"
                                 class="form-control form-control-sm" id="maxHist">
                         </div>
-
                     </div>
+
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <button class="btn btn-sm btn-success" id="saveconfig" data-i18n="config_save"></button>
@@ -158,13 +215,13 @@
         </div>
     </div>
 
-
     <!-------------------- Modal para el Registro del usuario  ------------------------------->
     <div class="modal modal-xl fade" id="hakaRegmodal">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
-                    <img src="IMG/icon48.png" style="height: 24px; margin-right: 10px;" alt="logo haka" class="img-icon">
+                    <img src="IMG/icon48.png" style="height: 24px; margin-right: 10px;" alt="logo haka"
+                        class="img-icon">
                     <h5 class="modal-title" data-i18n="reg_title"></h5>
                     <button type="button" class="btn-close btn-sm" id="closehakaRegmodal"
                         data-bs-dismiss="modal"></button>
@@ -176,16 +233,16 @@
                             <input type="text" placeholder="Ej: John Deere" maxlength="30"
                                 class="form-control form-control-sm" id="nameUsr">
                         </div>
-
                     </div>
+
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="mailUsr" class="form-label" data-i18n="reg_mail"></label>
                             <input type="text" placeholder="Ej: mimail@hakalab.com" maxlength="50"
                                 class="form-control form-control-sm" id="mailUsr">
                         </div>
-
                     </div>
+
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <label for="occupUsr" class="form-label" data-i18n="reg_occup"></label>
@@ -196,23 +253,17 @@
                                 <option data-i18n="reg_occup_3"></option>
                             </select>
                         </div>
-
-                    </div>
-                    <div class="row mb-2">
-                        <div class="offset-2 col-8">
-                            <label for="companyUsr" class="form-label" data-i18n="reg_company"></label>
-                            <input type="text" placeholder="Ej: Hakalab" maxlength="30"
-                                class="form-control form-control-sm" id="companyUsr">
-                        </div>
                     </div>
 
                     <div class="row mb-2 form-check">
                         <div class="offset-2 col-10" style="font-size: 13px;">
                             <input class="form-check-input" type="checkbox" id="checkTerms" value="true">
-                            <label class="form-check-label" data-i18n="reg_terms"></label> <a
-                                href='https://www.hakalab.com/productos/hakapath/terms' target='_blank' data-i18n="reg_terms_link"> </a>
+                            <label class="form-check-label" data-i18n="reg_terms"></label>
+                            <a href='https://www.hakalab.com/productos/hakapath/terms' target='_blank'
+                                data-i18n="reg_terms_link"></a>
                         </div>
                     </div>
+
                     <div class="row mb-2">
                         <div class="offset-2 col-8">
                             <button class="btn btn-sm btn-success" id="saveReg" disabled="true"
@@ -224,12 +275,16 @@
         </div>
     </div>
 
+    <!-- Scripts existentes -->
     <script src="JS//jquery.js"></script>
-    <script src="background.js"></script>
     <script src="content_script.js"></script>
     <script src="JS//bootstrap.js"></script>
     <script src="JS//fontawesome.js"></script>
     <script src="JS//swal.js"></script>
+    <script src="create_pom.js"></script>
+
+    <script type="module" src="./baseline-hook.js"></script>
+
 
 </body>
 
