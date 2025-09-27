@@ -54,6 +54,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - El interruptor `Crear POM` habilita una textarea dedicada (`textoArea_POM`) donde se automatiza la construcción de atributos POM en el lenguaje configurado.
 - Cada vez que se copia un locator (`Copiar Xpath/CSS`) se agrega automáticamente a la plantilla POM correspondiente (`create_pom.js`).
 - El exportador detecta si el switch está activo y aplica envoltorios básicos según el lenguaje (clase Python/Java, namespace C#, etc.).
+- Las descargas respetan la extensión correcta (`.py`, `.java`, `.js`, `.cs`) y adjuntan cabeceras mínimas para cada lenguaje.
 - Para cambiar de lenguaje sin perder consistencia, se exige limpiar el POM almacenado.
 
 ## Lite vs Full
@@ -129,6 +130,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - `npm run build:watch`: recompila automáticamente al detectar cambios mientras desarrolla.
 - `npm run test:smoke`: abre Chromium con la extensión y valida flujo básico.
 - `node scripts/extract-compat.mjs`: refresca el dataset Baseline a partir de la fuente oficial (requiere credenciales de acceso a la API correspondiente).
+- `npm run verify:baseline`: ejecuta la validación CI para comprobar que `public/baseline-compat.min.json` está sincronizado.
 
 ## Pruebas
 
@@ -145,10 +147,7 @@ npx playwright test --config tests/playwright.config.ts
 Asegúrate de tener Chromium instalado (`npx playwright install chromium`).
 
 ## Roadmap
-
-- Ajustar exportación Java a `.java` y revisar plantillas de POM para todos los lenguajes.
 - Añadir controles UI para habilitar/deshabilitar telemetría Supabase.
-- Automatizar validaciones extra (ej. integración Baseline vs dataset actualizado) en la pipeline de build.
 
 ## Cómo contribuir
 

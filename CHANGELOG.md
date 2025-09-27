@@ -6,6 +6,7 @@
 - `content_script.js` ahora sincroniza badges y telemetría usando el DOM capturado sin depender de `chrome.storage.local`.
 - `tests/smoke/smoke.spec.ts` ejecuta el flujo real de captura con clic derecho y documenta consideraciones MV3 para futuros ajustes.
 - Migración de textos a bundles `_locales/*/messages.json` con `chrome.i18n`, incluyendo los switches de CSS/POM.
+- Exportación POM: la descarga usa la extensión correcta por lenguaje (`.py`, `.java`, `.js`, `.cs`) y se generan cabeceras/plantillas consistentes.
 
 ### Added
 - Script `test:smoke` en `package.json` para invocar Playwright desde la línea de comandos.

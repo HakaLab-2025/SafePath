@@ -6,6 +6,9 @@ import path from "node:path";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
+const args = process.argv.slice(2);
+const isCheckMode = args.includes("--check");
+
 // Cargas robustas (evitan assert { type: "json" } y cambios de empaquetado)
 const bcd = require("@mdn/browser-compat-data"); // objeto grande
 
@@ -124,9 +127,27 @@ for (const it of CATALOG) {
   });
 }
 
-// --- Escribir archivo de salida ---
+// --- Escribir archivo de salida o validar ---
 const outDir = path.join(process.cwd(), "public");
-fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, "baseline-compat.min.json");
-fs.writeFileSync(outFile, JSON.stringify(distilled));
+const outputJSON = JSON.stringify(distilled);
+
+if (isCheckMode) {
+  if (!fs.existsSync(outFile)) {
+    console.error("❌ No se encontró", outFile, "— ejecuta `node scripts/extract-compat.mjs` para generarlo.");
+    process.exit(1);
+  }
+
+  const previous = fs.readFileSync(outFile, "utf8").trim();
+  if (previous !== outputJSON) {
+    console.error("❌ El dataset Baseline está desactualizado. Ejecuta `node scripts/extract-compat.mjs` o `npm run build` y comitea los cambios.");
+    process.exit(1);
+  }
+
+  console.log("✅ Baseline dataset up to date.");
+  process.exit(0);
+}
+
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(outFile, outputJSON);
 console.log("✅ Generated", outFile);
