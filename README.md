@@ -1,93 +1,108 @@
 # HakaPath
 
+> Genera XPaths de forma rápida y confiable para acelerar la calidad de tus pruebas automatizadas. Una solución de [Haka Lab](https://www.hakalab.com/hakapath), enfocada en facilitar la automatización QA con prácticas listas para equipos ágiles.
 
+## Tabla de contenidos
 
-## Getting started
+- [Visión general](#visión-general)
+- [Características principales](#características-principales)
+- [Lite vs Full](#lite-vs-full)
+- [Requisitos](#requisitos)
+- [Instalación en modo desarrollador](#instalación-en-modo-desarrollador)
+- [Flujo de uso](#flujo-de-uso)
+- [Configuración](#configuración)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Roadmap](#roadmap)
+- [Colaboración](#colaboración)
+- [Contacto](#contacto)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Visión general
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+HakaPath es una extensión para navegadores basados en Chromium que genera XPaths siguiendo la metodología de Haka Lab. Agiliza la identificación de elementos en UI web, reduce el trabajo manual de automatización y entrega fragmentos listos para Selenium/WebDriver en distintos lenguajes. El complemento se abre desde el menú contextual, inspecciona el DOM dinámicamente y ofrece herramientas adicionales para mantener un histórico y validar coincidencias de cada selector.
 
-## Add your files
+## Características principales
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+- **Generación múltiple de XPaths:** analiza el elemento clickeado y propone hasta cuatro alternativas con estrategias basadas en atributos y jerarquías del DOM.
+- **Medición de coincidencias:** muestra un badge por cada XPath indicando cuántos nodos coinciden; resalta los duplicados y marca como sugerencia los selectores sin resultados.
+- **Conversión a WebElement:** convierte cualquier XPath a snippets para Python, Java, JavaScript y C# con un solo clic, listos para Selenium/WebDriver.
+- **Histórico exportable:** almacena los XPaths utilizados recientemente, permite limpiarlos y exportarlos en distintos formatos (`txt`, `py`, `java`, `js`, `cs`).
+- **Internacionalización:** interfaz disponible en español e inglés, con traducciones centralizadas en `LENG/translations.json`.
+- **Configuraciones persistentes:** guarda preferencias de lenguaje, formato de archivo y tamaño máximo del historial usando `chrome.storage`.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/haka_lab/hakapath.git
-git branch -M main
-git push -uf origin main
-```
+## Lite vs Full
 
-## Integrate with your tools
+| Capacidad | Lite (estado inicial) | Full |
+|-----------|-----------------------|------|
+| Cantidad de XPaths habilitados | 1 | 4 |
+| Acceso al histórico completo | Solo lectura con mensaje informativo | Histórico editable + exportación |
+| Accesos rápidos a WebElement | Deshabilitados | Activos |
+| Registro / upgrade | Modal informativo | Registro habilitado |
 
-- [ ] [Set up project integrations](https://gitlab.com/haka_lab/hakapath/-/settings/integrations)
+Para activar el modo Full se utiliza la sección de registro dentro del complemento (controlada por la variable `hakastate`).
 
-## Collaborate with your team
+## Requisitos
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+- Google Chrome, Microsoft Edge u otro navegador Chromium compatible con Manifest V3.
+- Sistema operativo que soporte el API `chrome.storage` (Windows, macOS o Linux).
+- Opcional: cuenta corporativa Haka Lab para desbloquear funciones Full.
 
-## Test and Deploy
+## Instalación en modo desarrollador
 
-Use the built-in continuous integration in GitLab.
+1. Clona o descarga este repositorio en tu equipo.
+2. Abre `chrome://extensions/` en tu navegador.
+3. Activa el interruptor **Developer mode / Modo desarrollador**.
+4. Selecciona **Load unpacked / Cargar descomprimida** y apunta a la carpeta del proyecto (`hakapath`).
+5. Verifica que HakaPath aparezca en la lista y fíjalo a la barra de extensiones para un acceso rápido.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Flujo de uso
 
-***
+1. Haz clic derecho sobre el elemento que quieres automatizar y elige **Obtener HakaPath** en el menú contextual.
+2. El complemento abrirá una ventana centrada que muestra los XPaths generados.
+3. Revisa los badges de coincidencias para validar la estabilidad del selector.
+4. Usa el botón `</>` para convertir el XPath al WebElement en el lenguaje seleccionado.
+5. Copia el selector con el botón correspondiente o guárdalo en el histórico para exportarlo más tarde.
 
-# Editing this README
+> Consejo: si es la primera vez que usas la extensión, el asistente te pedirá reiniciar el navegador para garantizar el funcionamiento del modo Full.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Configuración
 
-## Suggestions for a good README
+- **Lenguaje Selenium:** ajusta el lenguaje para la conversión de WebElements (Python, Java, JavaScript o C#).
+- **Formato de archivo:** define la extensión por defecto al exportar el histórico.
+- **Límite de histórico:** escoge cuántos registros recientes conservar (hasta 30).
+- **Idioma de la interfaz:** alterna entre español e inglés desde el modal de configuraciones.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Las preferencias se guardan en `chrome.storage.local`, por lo que se mantienen entre sesiones.
 
-## Name
-Choose a self-explaining name for your project.
+## Estructura del proyecto
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+- `manifest.json`: manifiesto MV3, permisos declarados y configuración de scripts.
+- `background.js`: lógica de menú contextual, apertura de ventana y generación de XPaths.
+- `content_script.js`: orquesta la UI, recibe mensajes y gestiona histórico, conversiones e internacionalización.
+- `background.html`: interfaz principal del complemento (Bootstrap + FontAwesome).
+- `hakalab.html`: ventana ligera para el popup de acción.
+- `LENG/translations.json`: diccionario de textos en español e inglés.
+- `CSS/`, `JS/`, `IMG/`: recursos estáticos del front (Bootstrap, SweetAlert, íconos, logos).
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+- Ajustar el listener de `chrome.tabs.onUpdated` para evitar registros duplicados y garantizar que se usa el `tabId` correcto.
+- Añadir fallback a `navigator.userAgent` para sistemas que no soportan `navigator.userAgentData`.
+- Corregir la extensión de exportación Java (`.java` en lugar de `.class`) y revisar los templates por lenguaje.
+- Completar traducciones faltantes (por ejemplo `title_towe` en español) y unificar textos en `translations.json`.
+- Preparar empaquetado para Chrome Web Store (assets, políticas de privacidad, versionado).
+- Documentar el proceso de publicación y agregar pruebas automatizadas para la generación de XPaths.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Colaboración
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+1. Abre un issue describiendo tu propuesta o bug.
+2. Trabaja en una rama con nombre descriptivo.
+3. Ejecuta las verificaciones manuales (generación de XPaths, histórico, exportaciones).
+4. Envía un merge request explicando el impacto y cómo probarlo.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Contacto
 
-## License
-For open source projects, say how it is licensed.
+- Sitio oficial: [www.hakalab.com/hakapath](https://www.hakalab.com/hakapath)
+- Equipo Haka Lab: contacto@hakalab.com
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+HakaPath es un producto de Haka Lab. © Haka Lab. Todos los derechos reservados.
+
