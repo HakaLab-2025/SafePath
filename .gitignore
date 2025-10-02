@@ -1,8 +1,10 @@
 # Node dependencies
 node_modules/
+node_modules/.package-lock.json
 
 # Build output
 /dist/
+public/baseline-js-report.json 
 
 # Playwright artifacts
 /test-results/

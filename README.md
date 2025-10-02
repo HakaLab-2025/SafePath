@@ -83,6 +83,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - **Ejecutar smoke tests:** `npm run test:smoke`
 - **Actualizar dataset Baseline (opcional):** `node scripts/extract-compat.mjs` y reemplaza `public/baseline-compat-min.json`.
 - **Auditar APIs JS vs Baseline:** `npm run baseline:scan` genera `public/baseline-js-report.json` y falla si se detectan APIs fuera del objetivo. 
+- **Lint de bundles:** `npm run lint` ejecuta ESLint sobre `dist/` (usa `eslint-plugin-compat` + targets Baseline definidos en `.browserslistrc`).
 - **Restricción actual:** dependemos de `navigator.userAgentData` (User-Agent Client Hints), disponible sólo en Chrome/Edge ≥90; por ello, la extensión no apunta a Firefox/Safari.
 
 ## Instalación en modo desarrollador
@@ -131,6 +132,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - `npm run build`: ejecuta Rollup tras regenerar el dataset Baseline y deja el paquete listo en `dist/`.
 - `npm run build:watch`: recompila automáticamente al detectar cambios mientras desarrolla.
 - `npm run test:smoke`: abre Chromium con la extensión y valida flujo básico.
+- `npm run lint`: analiza `dist/` con ESLint y reporta advertencias de compatibilidad Baseline (`eslint-plugin-compat`).
 - `node scripts/extract-compat.mjs`: refresca el dataset Baseline a partir de la fuente oficial (requiere credenciales de acceso a la API correspondiente).
 - `npm run verify:baseline`: ejecuta la validación CI para comprobar que `public/baseline-compat.min.json` está sincronizado.
 
