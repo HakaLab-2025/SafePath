@@ -1,3 +1,5 @@
+import { activarPOM, add_to_pm } from "./create_pom.js";
+
 const historicoXpath = "historicoXpath";
 const maxHistoricSelect = "maxHistoricSelect";
 const lenguajeSelect = "lenguajeSelect";
@@ -52,40 +54,6 @@ async function resolveI18nMessage(key, locale = idiomaSelect) {
     return '';
 }
 
-// ==== HakaPath: helpers de compat Chrome (PEGAR AL INICIO) ====
-function chromeMajor() {
-    if (navigator.userAgentData?.brands) {
-        const ch = navigator.userAgentData.brands.find(b => /Chrom(e|ium)/i.test(b.brand));
-        if (ch?.version) return parseInt(ch.version.split('.')[0], 10);
-    }
-    const m = navigator.userAgent.match(/Chrom(e|ium)\/(\d+)/);
-    return m ? parseInt(m[2], 10) : null;
-}
-
-function isSelectorChromeOK(sel) {
-    if (!CSS.supports(`selector(${sel})`)) return { ok: false, reason: 'no-compila' };
-    try { document.querySelector(sel); } catch {
-        return { ok: false, reason: 'syntax-error' };
-    }
-    const v = chromeMajor();
-    return { ok: true, chrome: v ?? null };
-}
-
-function annotateChromeStatusForSafe(candidatesSafe) {
-    return candidatesSafe.map(sel => {
-        const check = isSelectorChromeOK(sel);
-        return {
-            selector: sel,
-            chromeStatus: check.ok
-                ? `Chrome: OK${check.chrome ? ` (v${check.chrome})` : ''}`
-                : `Chrome: ❌ (${check.reason})`,
-            chromeOk: check.ok
-        };
-    });
-}
-// ==== /helpers ====
-
-
 /* 
 Listener que Controla los mensajes recibidos desde el background.js
 Setea los Xpaths generados en los inputs
@@ -104,7 +72,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         "setXpathValue4": "xpath4"
     };
 
-    if (actionsMap.hasOwnProperty(message.action)) {
+    if (Object.hasOwn(actionsMap, message.action)) {
         try {
             const elementId = actionsMap[message.action];
             const element = document.getElementById(elementId);
@@ -1172,20 +1140,6 @@ async function Api_conection_xpath(xpath, urlxpath, user) {
     }
 }
 
-function buscarCoincidenciasXPath(htmlString, xpathExpression) {
-    // Crear un elemento temporal para cargar el HTML
-    var tempElement = document.createElement('div');
-    tempElement.innerHTML = htmlString;
-    var tempDocument = document.implementation.createHTMLDocument('');
-    tempDocument.body.appendChild(tempElement);
-    var resultado = tempDocument.evaluate(xpathExpression, tempDocument, null, XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE, null);
-    var coincidencias = [];
-    for (var i = 0; i < resultado.snapshotLength; i++) {
-        coincidencias.push(resultado.snapshotItem(i));
-    }
-    return coincidencias.length;
-}
-
 function buscarCoincidenciasGeneric(htmlString, locator) {
     try {
         const temp = document.createElement('div');
@@ -1249,146 +1203,6 @@ function _gT() {
     const _e = 'ZXlKaGJHY2lPaUpJVXpJMU5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SnBjM01pT2lKemRYQmhZbUZ6WlNJc0luSmxaaUk2SW5oM2IyWnlaVzE2ZFdoamRtaDRabWQ1YW1Sa0lpd2ljbTlzWlNJNkluTmxjblpwWTJWZmNtOXNaU0lzSW1saGRDSTZNVGMwTkRRd01ETTROeXdpWlhod0lqb3lNRFU1T1RjMk16ZzNmUS5TTElVSi1zdUhBSGFmZ1h2T2dITXd1UHo1YU41enFaYjFCc1cwODRxbWQ4Cg==';
     return atob(_e);
 }
-
-
-
-
-
-
-// content_script.js (o donde ya integraste el badge)
-let BASELINE_DATA = null;
-
-async function loadBaselineData() {
-    if (BASELINE_DATA) return BASELINE_DATA;
-    const url = chrome.runtime.getURL("public/baseline-compat-min.json");
-    const res = await fetch(url);
-    BASELINE_DATA = await res.json();
-    // Reconstruye RegExp
-    for (const item of BASELINE_DATA) {
-        const m = item.pattern.match(/^\/(.*)\/([gimsuy]*)$/);
-        item._regex = m ? new RegExp(m[1], m[2]) : null;
-    }
-    return BASELINE_DATA;
-}
-
-// Opcional: define targets mínimos (pueden venir de una UI de Settings)
-const TARGETS = {
-    chrome: 109,
-    edge: 109,
-    firefox: 115,
-    safari: 16
-};
-
-function versionLt(a, b) {
-    // compara 105 < 120, soporta "≤" simple; puedes mejorar con semver-like
-    const pa = String(a).split(".").map(Number);
-    const pb = String(b).split(".").map(Number);
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-        const xa = pa[i] ?? 0, xb = pb[i] ?? 0;
-        if (xa < xb) return true;
-        if (xa > xb) return false;
-    }
-    return false;
-}
-
-async function checkLocatorAgainstBaseline(locator) {
-    const data = await loadBaselineData();
-    const hits = [];
-
-    for (const feat of data) {
-        if (feat._regex && feat._regex.test(locator)) {
-            const risk = { label: feat.label, baseline: feat.baseline, unsupported: [] };
-
-            // 1) Baseline Limited
-            if (String(feat.baseline).toLowerCase().includes("limited")) {
-                risk.baselineLimited = true;
-            } else {
-                risk.baselineLimited = false;
-            }
-
-            // 2) Compat por navegador vs TARGETS
-            if (feat.support) {
-                for (const br of Object.keys(TARGETS)) {
-                    const min = feat.support[br];      // versión donde aparece soporte
-                    const tgt = TARGETS[br];
-                    if (!min) {
-                        risk.unsupported.push(`${br}: unknown`);
-                    } else if (versionLt(tgt, min)) {
-                        risk.unsupported.push(`${br} < ${min}`);
-                    }
-                }
-            }
-
-            hits.push(risk);
-        }
-    }
-    return hits;
-}
-
-// Ejemplo de uso junto a tu flujo actual:
-async function onLocatorSet(slotIndex, locatorStr) {
-    // ... tu lógica actual (conteos, colores, etc.) ...
-
-    const risks = await checkLocatorAgainstBaseline(locatorStr);
-
-    // Decide severidad: si hay alguna con baselineLimited o unsupported → pintar warning
-    const limited = risks.some(r => r.baselineLimited);
-    const unsupportedTxt = risks.flatMap(r => r.unsupported).join(", ");
-
-    const badge = document.getElementById(`baselineBadge${slotIndex}`);
-    if (!badge) return;
-
-    if (limited || unsupportedTxt) {
-        badge.className = "badge bg-warning text-dark ms-1";
-        const details = [
-            limited ? "Baseline: Limited" : null,
-            unsupportedTxt ? `Compat: riesgo (${unsupportedTxt})` : null
-        ].filter(Boolean).join(" · ");
-        badge.textContent = details || "Riesgo";
-        badge.title = risks.map(r => `${r.label}: baseline=${r.baseline}`).join("\n");
-    } else {
-        badge.className = "badge bg-success ms-1";
-        badge.textContent = "Baseline: OK";
-        badge.title = "";
-    }
-}
-
-// ==== HakaPath: buildCssCandidates (REEMPLAZO COMPLETO) ====
-function buildCssCandidates(el, parent, { annotateChrome = true } = {}) {
-    const a = buildCssBase(el);
-    const pId = parent?.id ? escId(parent.id) : "";
-    const p = pId || (parent ? (tagSel(parent) + escCls(parent.class)) : "");
-
-    const childOfType = (() => {
-        if (a.startsWith("#")) return a;
-        if (!/\[|\.|#/.test(a)) return a + ":nth-of-type(1)";
-        return a;
-    })();
-
-    // c1/c2 = “normales” (opción 2)
-    const c1 = a;
-    const c2 = p ? `${p} > ${a}` : a;
-
-    // c3 = “Chrome-OK” (opción 3) — NO usa :has()
-    const c3 = p ? `${p} ${childOfType}` : childOfType;
-
-    // c4 = “Avanzado :has()” (opción 4) — Limited
-    const c4 = p ? `${p}:has(> ${a}) > ${a}` : a; // tu mismo patrón
-
-    // Salida en 3 grupos para la UI
-    const normal = [c1, c2];
-
-    // Para la opción 3, anotamos estado Chrome runtime
-    const chromeOk = annotateChrome
-        ? annotateChromeStatusForSafe([c3])
-        : [{ selector: c3, chromeStatus: null, chromeOk: null }];
-
-    const hasSel = [c4];
-
-    return { normal, chromeOk, hasSel };
-}
-// ==== /buildCssCandidates ====
-
 function normalizeHistoricoValue(value) {
     if (Array.isArray(value)) return value;
     if (typeof value === 'string') {

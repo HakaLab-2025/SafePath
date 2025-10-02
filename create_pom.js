@@ -8,7 +8,7 @@ function niceNameFromCss(css) {
 }
 
 
-function activarPOM() {
+export function activarPOM() {
     let activate = document.getElementById('pom_switch');
     if (activate.checked) {
         document.getElementById('textoArea_POM').style = 'display:block; height: 165px;';
@@ -24,7 +24,7 @@ function activarPOM() {
     }
 }
 
-function add_to_pm(xpathCopiado) 
+export function add_to_pm(xpathCopiado) 
 {
     if(window.statusHaka === '1')
     {
