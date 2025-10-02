@@ -7,10 +7,13 @@
 - `tests/smoke/smoke.spec.ts` ejecuta el flujo real de captura con clic derecho y documenta consideraciones MV3 para futuros ajustes.
 - Migración de textos a bundles `_locales/*/messages.json` con `chrome.i18n`, incluyendo los switches de CSS/POM.
 - Exportación POM: la descarga usa la extensión correcta por lenguaje (`.py`, `.java`, `.js`, `.cs`) y se generan cabeceras/plantillas consistentes.
+- README documenta la dependencia en `navigator.userAgentData` (Chrome/Edge ≥90) y cómo ejecutar el escáner `baseline:scan`.
 
 ### Added
 - Script `test:smoke` en `package.json` para invocar Playwright desde la línea de comandos.
 - Paquetes `_locales/es` y `_locales/en` con todas las cadenas traducidas.
+- `scripts/baseline-scan.mjs` para auditar APIs JS contra Baseline (Chrome/Edge) y generar `public/baseline-js-report.json`.
+- Script npm `baseline:scan` que falla cuando se usan APIs fuera de Baseline.
 
 ### Known Issues
 - El escenario "centraliza el elemento capturado por pestaña" en Playwright puede fallar si el service worker MV3 se suspende; ver comentario en la prueba para recomendaciones.

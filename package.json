@@ -7,7 +7,8 @@
     "build": "rollup -c",
     "build:watch": "rollup -c --watch",
     "test:smoke": "playwright test --config tests/playwright.config.ts",
-    "verify:baseline": "node scripts/extract-compat.mjs --check"
+    "verify:baseline": "node scripts/extract-compat.mjs --check",
+    "baseline:scan": "node scripts/baseline-scan.mjs"
   },
   "devDependencies": {
     "@mdn/browser-compat-data": "^7.1.8",

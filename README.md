@@ -82,6 +82,8 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - **Instalar navegadores de prueba (una vez):** `npx playwright install chromium`
 - **Ejecutar smoke tests:** `npm run test:smoke`
 - **Actualizar dataset Baseline (opcional):** `node scripts/extract-compat.mjs` y reemplaza `public/baseline-compat-min.json`.
+- **Auditar APIs JS vs Baseline:** `npm run baseline:scan` genera `public/baseline-js-report.json` y falla si se detectan APIs fuera del objetivo. 
+- **Restricción actual:** dependemos de `navigator.userAgentData` (User-Agent Client Hints), disponible sólo en Chrome/Edge ≥90; por ello, la extensión no apunta a Firefox/Safari.
 
 ## Instalación en modo desarrollador
 
