@@ -10,6 +10,7 @@
 - README documenta la dependencia en `navigator.userAgentData` (Chrome/Edge ≥90) y cómo ejecutar el escáner `baseline:scan`.
 - `.gitignore` ahora ignora explícitamente `node_modules/.package-lock.json` para evitar que se vuelva a versionar.
 - `create_pom.js` pasó a módulo ES y el popup (`content_script.js`) importa `activarPOM`/`add_to_pm`, eliminando globals implícitos.
+- Dependencias de desarrollo fijadas a versiones exactas en `package.json` para mitigar riesgos de actualizaciones automáticas.
 
 ### Added
 - Script `test:smoke` en `package.json` para invocar Playwright desde la línea de comandos.
