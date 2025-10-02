@@ -1,60 +1,14 @@
-const { contextMenus } = chrome;
 const local_version = "HakaPath_v1.1";
 const maxHistDefault = '10';
 const windowsName = "HakaPath";
 var hakastateId = '0';
 var firstOpen = 0;
-const DEFAULT_LOCALE = 'es';
-const SUPPORTED_LOCALES = ['es', 'en'];
-
-const localeMessageCache = new Map();
-
 // -----------------------------------------------------------------------------
 // Estado centralizado del elemento capturado por pestaña
 // -----------------------------------------------------------------------------
 const CAPTURE_KEY_PREFIX = 'hakapath:capture:';
 const captureStore = chrome.storage.session ?? chrome.storage.local;
 const capturedElements = new Map();
-
-async function loadLocaleMessages(locale) {
-  const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
-  if (localeMessageCache.has(normalized)) {
-    return localeMessageCache.get(normalized);
-  }
-
-  const url = chrome.runtime.getURL(`_locales/${normalized}/messages.json`);
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`No se pudieron cargar los mensajes para el locale ${normalized}`);
-  }
-
-  const data = await response.json();
-  localeMessageCache.set(normalized, data);
-  return data;
-}
-
-async function resolveI18nMessage(key, locale = DEFAULT_LOCALE) {
-  const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
-  const bundle = await loadLocaleMessages(normalized);
-  if (bundle?.[key]?.message) {
-    return bundle[key].message;
-  }
-  if (normalized !== DEFAULT_LOCALE) {
-    const fallback = await loadLocaleMessages(DEFAULT_LOCALE);
-    if (fallback?.[key]?.message) {
-      return fallback[key].message;
-    }
-  }
-  return '';
-}
-
-function getStoredLocale() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get('lengSelect', (data) => {
-      resolve(data?.lengSelect || DEFAULT_LOCALE);
-    });
-  });
-}
 
 function captureKey(tabId) {
   return `${CAPTURE_KEY_PREFIX}${tabId}`;
@@ -597,20 +551,14 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 // -----------------------------------------------------------------------------
 // Utilidades CSS para generar selectores (usadas por buildCssCandidates)
 // -----------------------------------------------------------------------------
-function getTextLenguaje(key) {
-  return getStoredLocale()
-    .then((locale) => resolveI18nMessage(key, locale))
-    .then((text) => {
-      if (text) {
-        return text;
-      }
-      throw new Error('Texto no encontrado para la clave proporcionada');
-    });
-}
+
+// Sanitiza caracteres de control (NULL..US + DEL) antes de escapar
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/g;
 
 function cssEscapeLocal(str) {
   return String(str)
-    .replace(/[\0-\x1F\x7F]/g, "\uFFFD")
+    .replace(CONTROL_CHARS_REGEX, "\uFFFD")
     .replace(/([ !"#$%&'()*+,./:;<=>?@[\]^`{|}~])/g, "\\$1");
 }
 

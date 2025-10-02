@@ -4,38 +4,6 @@ const TARGETS = { chrome: 109, edge: 109, firefox: 115, safari: 16 };
 
 let __BASELINE_DATA = null;
 
-// ==== HakaPath UI helpers (PEGAR AL INICIO) ====
-function chromeMajor() {
-  if (navigator.userAgentData?.brands) {
-    const ch = navigator.userAgentData.brands.find(b => /Chrom(e|ium)/i.test(b.brand));
-    if (ch?.version) return parseInt(ch.version.split('.')[0], 10);
-  }
-  const m = navigator.userAgent.match(/Chrom(e|ium)\/(\d+)/);
-  return m ? parseInt(m[2], 10) : null;
-}
-
-function isSelectorChromeOK(sel) {
-  if (!CSS.supports(`selector(${sel})`)) return { ok: false, reason: 'no-compila' };
-  try { document.querySelector(sel); } catch {
-    return { ok: false, reason: 'syntax-error' };
-  }
-  const v = chromeMajor();
-  return { ok: true, chrome: v ?? null };
-}
-
-function setBadge(badgeEl, type, text) {
-  // type: 'ok' | 'warn' | 'err' | 'neutral'
-  badgeEl.classList.remove('badge-ok','badge-warn','badge-neutral','badge-err');
-  badgeEl.classList.add(
-    type === 'ok' ? 'badge-ok' :
-    type === 'warn' ? 'badge-warn' :
-    type === 'err' ? 'badge-err' : 'badge-neutral'
-  );
-  badgeEl.textContent = text;
-}
-// ==== /helpers ====
-
-
 function versionLt(a, b) {
   if (a == null || b == null) return false;
   const pa = String(a).split(".").map(n => parseInt(n, 10));
@@ -143,6 +111,5 @@ export async function onLocatorSet(slotIndex, locatorStr) {
   const risks = await checkLocatorAgainstBaseline(css);
   paintBaselineBadge(slotIndex, risks);
 }
-
 
 
