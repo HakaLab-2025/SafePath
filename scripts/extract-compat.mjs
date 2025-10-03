@@ -45,6 +45,18 @@ function normalizeWebFeatures(mod) {
 }
 
 const WF_FEATURES = normalizeWebFeatures(wf);
+const WF_FEATURE_MAP = (() => {
+  if (wf && typeof wf.features === "object" && wf.features !== null) {
+    return wf.features;
+  }
+  const map = {};
+  for (const feat of WF_FEATURES) {
+    if (feat && feat.id) {
+      map[feat.id] = feat;
+    }
+  }
+  return map;
+})();
 
 // === Catálogo: patrones que nos interesa detectar en locators CSS ======================
 const CATALOG = [
@@ -132,6 +144,89 @@ const outDir = path.join(process.cwd(), "public");
 const outFile = path.join(outDir, "baseline-compat.min.json");
 const outputJSON = JSON.stringify(distilled);
 
+// === HTML baseline data ===============================================================
+
+const HTML_SEVERITY_ORDER = { high: 1, low: 2, limited: 3 };
+
+function pickWorstBaseline(current, next) {
+  if (!next) return current;
+  if (!current) return next;
+  const a = HTML_SEVERITY_ORDER[String(current).toLowerCase()] ?? 0;
+  const b = HTML_SEVERITY_ORDER[String(next).toLowerCase()] ?? 0;
+  return b > a ? next : current;
+}
+
+function buildHtmlLabel(id) {
+  if (id.startsWith("html.elements.")) {
+    const parts = id.split('.');
+    const element = parts[2] || '';
+    const attrParts = parts.slice(3);
+    if (!element) return id;
+    if (attrParts.length === 0) {
+      return `<${element}>`;
+    }
+    return `<${element}>@${attrParts.join('.')}`;
+  }
+  if (id.startsWith("html.global_attributes.")) {
+    const attr = id.split('.').slice(2).join('.');
+    return `*@${attr}`;
+  }
+  return id;
+}
+
+function parseHtmlId(id) {
+  if (id.startsWith("html.elements.")) {
+    const parts = id.split('.');
+    const element = parts[2] || '';
+    const attr = parts.slice(3).join('.') || null;
+    return { element: element || null, attribute: attr };
+  }
+  if (id.startsWith("html.global_attributes.")) {
+    const attr = id.split('.').slice(2).join('.') || null;
+    return { element: '*', attribute: attr };
+  }
+  return { element: null, attribute: null };
+}
+
+const htmlCompatMap = new Map();
+
+const compatFeatureIds = Object.keys(WF_FEATURE_MAP || {});
+for (const featureId of compatFeatureIds) {
+  const feature = WF_FEATURE_MAP[featureId];
+  if (!feature || !feature.compat_features) continue;
+  const baseline = feature?.status?.baseline ?? null;
+
+  for (const compatId of feature.compat_features) {
+    if (typeof compatId !== 'string') continue;
+    if (!compatId.startsWith('html.elements.') && !compatId.startsWith('html.global_attributes.')) {
+      continue;
+    }
+
+    if (!htmlCompatMap.has(compatId)) {
+      const bcdNode = getBCDNode(compatId);
+      const compatData = bcdNode?.__compat || null;
+      const support = compatData ? summarizeSupport(compatData) : null;
+      const { element, attribute } = parseHtmlId(compatId);
+      htmlCompatMap.set(compatId, {
+        id: compatId,
+        label: buildHtmlLabel(compatId),
+        element,
+        attribute,
+        baseline: baseline,
+        support
+      });
+    } else {
+      const entry = htmlCompatMap.get(compatId);
+      entry.baseline = pickWorstBaseline(entry.baseline, baseline);
+      htmlCompatMap.set(compatId, entry);
+    }
+  }
+}
+
+const htmlDistilled = Array.from(htmlCompatMap.values()).sort((a, b) => a.label.localeCompare(b.label));
+const htmlOutFile = path.join(outDir, "baseline-html-compat.min.json");
+const htmlOutputJSON = JSON.stringify(htmlDistilled);
+
 if (isCheckMode) {
   if (!fs.existsSync(outFile)) {
     console.error("❌ No se encontró", outFile, "— ejecuta `node scripts/extract-compat.mjs` para generarlo.");
@@ -144,6 +239,17 @@ if (isCheckMode) {
     process.exit(1);
   }
 
+  if (!fs.existsSync(htmlOutFile)) {
+    console.error("❌ No se encontró", htmlOutFile, "— ejecuta `node scripts/extract-compat.mjs` para generarlo.");
+    process.exit(1);
+  }
+
+  const previousHtml = fs.readFileSync(htmlOutFile, "utf8").trim();
+  if (previousHtml !== htmlOutputJSON) {
+    console.error("❌ El dataset HTML Baseline está desactualizado. Ejecuta `node scripts/extract-compat.mjs` o `npm run build` y comitea los cambios.");
+    process.exit(1);
+  }
+
   console.log("✅ Baseline dataset up to date.");
   process.exit(0);
 }
@@ -151,3 +257,6 @@ if (isCheckMode) {
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(outFile, outputJSON);
 console.log("✅ Generated", outFile);
+
+fs.writeFileSync(htmlOutFile, htmlOutputJSON);
+console.log("✅ Generated", htmlOutFile);

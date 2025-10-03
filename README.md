@@ -44,8 +44,8 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 
 ## Compatibilidad Baseline
 
-- Cada slot muestra dos columnas (XPath y CSS) con estados Baseline basados en `public/baseline-compat-min.json`. La integración marca los riesgos (`OK`, `Limited`, etc.) y detalla navegadores/versiones en el tooltip.
-- Los selectores CSS incluyen variantes como `:has()` para ilustrar compatibilidad limitada; los XPath se marcan como "no evaluado".
+- Cada slot muestra dos columnas (XPath y CSS) con estados Baseline: `public/baseline-compat-min.json` cubre selectores CSS y `public/baseline-html-compat.min.json` etiqueta/atributo HTML usados en el XPath.
+- Los selectores CSS incluyen variantes como `:has()` para ilustrar compatibilidad limitada; los XPath destacan etiquetas/atributos con soporte restringido (p. ej. `<input>@autocomplete`).
 - El dataset puede actualizarse ejecutando `node scripts/extract-compat.mjs` (requiere acceso a la fuente de datos original) y reemplazando el JSON en `public/`.
 
 ## Generador Page Object Model (POM)

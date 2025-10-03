@@ -1,73 +1,13 @@
 // baseline-client.js (ES module)
-const DATASET_PATH = "public/baseline-compat-min.json";
+const CSS_DATASET_PATH = "public/baseline-compat-min.json";
+const HTML_DATASET_PATH = "public/baseline-html-compat.min.json";
+
 const TARGETS = { chrome: 109, edge: 109, firefox: 115, safari: 16 };
 
-let __BASELINE_DATA = null;
+let __CSS_BASELINE_DATA = null;
+let __HTML_BASELINE_MAP = null;
 
-function versionLt(a, b) {
-  if (a == null || b == null) return false;
-  const pa = String(a).split(".").map(n => parseInt(n, 10));
-  const pb = String(b).split(".").map(n => parseInt(n, 10));
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const xa = pa[i] ?? 0, xb = pb[i] ?? 0;
-    if (Number.isNaN(xa) || Number.isNaN(xb)) return false;
-    if (xa < xb) return true;
-    if (xa > xb) return false;
-  }
-  return false;
-}
-
-async function loadBaselineData() {
-  if (__BASELINE_DATA) return __BASELINE_DATA;
-  const url = chrome.runtime.getURL(DATASET_PATH);
-  const res = await fetch(url);
-  __BASELINE_DATA = res.ok ? await res.json() : [];
-
-  for (const item of __BASELINE_DATA) {
-    const m = item.pattern && item.pattern.match(/^\/(.*)\/([gimsuy]*)$/);
-    item._regex = m ? new RegExp(m[1], m[2]) : null;
-
-    // Normaliza baseline faltante (IDs sing/plural)
-    const id = item.wfId || "";
-    const isHas = id === "css.selector.has" || id === "css.selectors.has";
-    const isNthOf = id === "css.selector.nth-child-of" || id === "css.selectors.nth-child-of";
-    const isContainer = id === "css.container-queries";
-    if (item.baseline == null && (isHas || isNthOf || isContainer)) item.baseline = "limited";
-
-    // Evita compat heredada irreal en nth-child-of
-    if (isNthOf && item.support) {
-      const ch = Number((item.support.chrome || "0").split(".")[0]);
-      if (ch && ch < 30) item.support = null;
-    }
-  }
-  return __BASELINE_DATA;
-}
-
-export async function checkLocatorAgainstBaseline(locator) {
-  const data = await loadBaselineData();
-  const hits = [];
-  for (const feat of data) {
-    if (feat._regex && feat._regex.test(locator)) {
-      const baselineVal = (feat.baseline || "").toString().toLowerCase();
-      const risk = {
-        label: feat.label,
-        baseline: feat.baseline,
-        baselineLimited: baselineVal.includes("limited"),
-        unsupported: []
-      };
-      if (feat.support) {
-        for (const br of Object.keys(TARGETS)) {
-          const min = feat.support[br];
-          const tgt = TARGETS[br];
-          if (!min) risk.unsupported.push(`${br}: unknown`);
-          else if (versionLt(tgt, min)) risk.unsupported.push(`${br} < ${min}`);
-        }
-      }
-      hits.push(risk);
-    }
-  }
-  return hits;
-}
+const SEVERITY_ORDER = { limited: 3, low: 2, high: 1, "": 0, unknown: 0, null: 0, undefined: 0 };
 
 const BASELINE_STATE_CLASSES = [
   "baseline-state-ok",
@@ -81,9 +21,94 @@ const BASELINE_MESSAGES = {
   limited: "Baseline ⚠ Limited support across major browsers.",
   low: "Baseline ⚠ Partial support across major browsers.",
   unknown: "Baseline ? Compatibility unknown.",
-  na: "Baseline ✕ Not evaluated for XPath selectors.",
-  missing: "Baseline ? CSS selector not available for this slot.",
+  na: "Baseline ✕ Not evaluated.",
+  missing_css: "Baseline ? CSS selector not available for this slot.",
+  missing_html: "Baseline ? HTML compatibility data unavailable.",
+  html_ok: "Baseline ✓ Standard HTML usage.",
 };
+
+function versionLt(a, b) {
+  if (a == null || b == null) return false;
+  const pa = String(a).split(".").map(n => parseInt(n, 10));
+  const pb = String(b).split(".").map(n => parseInt(n, 10));
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const xa = pa[i] ?? 0;
+    const xb = pb[i] ?? 0;
+    if (Number.isNaN(xa) || Number.isNaN(xb)) return false;
+    if (xa < xb) return true;
+    if (xa > xb) return false;
+  }
+  return false;
+}
+
+async function loadCssBaselineData() {
+  if (__CSS_BASELINE_DATA) return __CSS_BASELINE_DATA;
+  const url = chrome.runtime.getURL(CSS_DATASET_PATH);
+  const res = await fetch(url);
+  __CSS_BASELINE_DATA = res.ok ? await res.json() : [];
+
+  for (const item of __CSS_BASELINE_DATA) {
+    const m = item.pattern && item.pattern.match(/^\/(.*)\/([gimsuy]*)$/);
+    item._regex = m ? new RegExp(m[1], m[2]) : null;
+
+    const id = item.wfId || "";
+    const isHas = id === "css.selector.has" || id === "css.selectors.has";
+    const isNthOf = id === "css.selector.nth-child-of" || id === "css.selectors.nth-child-of";
+    const isContainer = id === "css.container-queries";
+    if (item.baseline == null && (isHas || isNthOf || isContainer)) item.baseline = "limited";
+
+    if (isNthOf && item.support) {
+      const ch = Number((item.support.chrome || "0").split(".")[0]);
+      if (ch && ch < 30) item.support = null;
+    }
+  }
+  return __CSS_BASELINE_DATA;
+}
+
+async function loadHtmlBaselineData() {
+  if (__HTML_BASELINE_MAP) return __HTML_BASELINE_MAP;
+  const url = chrome.runtime.getURL(HTML_DATASET_PATH);
+  const res = await fetch(url);
+  if (!res.ok) {
+    __HTML_BASELINE_MAP = new Map();
+    return __HTML_BASELINE_MAP;
+  }
+  const data = await res.json();
+  const map = new Map();
+  for (const entry of data) {
+    if (entry?.id) {
+      map.set(entry.id, entry);
+    }
+  }
+  __HTML_BASELINE_MAP = map;
+  return __HTML_BASELINE_MAP;
+}
+
+export async function checkCssLocatorAgainstBaseline(locator) {
+  const data = await loadCssBaselineData();
+  const hits = [];
+  for (const feat of data) {
+    if (feat._regex && feat._regex.test(locator)) {
+      const baselineVal = (feat.baseline || "").toString().toLowerCase();
+      const risk = {
+        label: feat.label,
+        baseline: feat.baseline,
+        unsupported: []
+      };
+      if (feat.support) {
+        for (const br of Object.keys(TARGETS)) {
+          const min = feat.support[br];
+          const tgt = TARGETS[br];
+          if (!min) risk.unsupported.push(`${br}: unknown`);
+          else if (versionLt(tgt, min)) risk.unsupported.push(`${br} < ${min}`);
+        }
+      }
+      risk.severity = (baselineVal && SEVERITY_ORDER[baselineVal]) ? baselineVal : "unknown";
+      hits.push(risk);
+    }
+  }
+  return hits;
+}
 
 function resolveInputElement(slotIndex, variant) {
   if (variant === 'css') {
@@ -153,39 +178,39 @@ function buildDetailFromRisks(risks) {
     .join(' • ');
 }
 
-export function paintBaselineBadge(slotIndex, variant, risks) {
-  if (variant !== 'css') {
-    paintBaselineState(slotIndex, variant, {
-      className: "baseline-state-na",
-      title: BASELINE_MESSAGES.na,
-    });
-    return;
-  }
+function worstSeverity(risks) {
+  return risks.reduce((acc, r) => {
+    const key = (r?.baseline ?? "").toString().toLowerCase();
+    return (SEVERITY_ORDER[key] ?? 0) > (SEVERITY_ORDER[acc] ?? 0) ? key : acc;
+  }, "");
+}
 
+function formatTooltip(severityKey, risks, fallbackMessage) {
+  const baseMessage = BASELINE_MESSAGES[severityKey] || fallbackMessage;
+  const detail = buildDetailFromRisks(risks);
+  return detail ? `${baseMessage} (${detail})` : baseMessage;
+}
+
+function paintCssBaseline(slotIndex, risks) {
   if (risks === null) {
-    paintBaselineState(slotIndex, variant, {
+    paintBaselineState(slotIndex, 'css', {
       className: "baseline-state-neutral",
-      title: BASELINE_MESSAGES.missing,
+      title: BASELINE_MESSAGES.missing_css,
     });
     return;
   }
 
   if (!risks || risks.length === 0) {
-    paintBaselineState(slotIndex, variant, {
+    paintBaselineState(slotIndex, 'css', {
       className: "baseline-state-ok",
       title: BASELINE_MESSAGES.ok,
     });
     return;
   }
 
-  const order = { "limited": 3, "low": 2, "high": 1, "": 0, "unknown": 0, null: 0, undefined: 0 };
-  const worst = risks.reduce((acc, r) => {
-    const b = (r?.baseline ?? "").toString().toLowerCase();
-    return (order[b] ?? 0) > (order[acc] ?? 0) ? b : acc;
-  }, "");
-
+  const worst = worstSeverity(risks);
   let className = "baseline-state-neutral";
-  let severity = "unknown";
+  let severity = worst || "unknown";
 
   if (worst === "limited") {
     className = "baseline-state-warn";
@@ -198,11 +223,178 @@ export function paintBaselineBadge(slotIndex, variant, risks) {
     severity = "ok";
   }
 
-  const detail = buildDetailFromRisks(risks);
-  const baseMessage = BASELINE_MESSAGES[severity] || BASELINE_MESSAGES.unknown;
-  const tooltip = detail ? `${baseMessage} (${detail})` : baseMessage;
+  const tooltip = formatTooltip(severity, risks, BASELINE_MESSAGES.unknown);
+  paintBaselineState(slotIndex, 'css', { className, title: tooltip });
+}
 
-  paintBaselineState(slotIndex, variant, { className, title: tooltip });
+function mergeRisks(existing, incoming) {
+  const existingSeverity = (existing.baseline || '').toString().toLowerCase();
+  const incomingSeverity = (incoming.baseline || '').toString().toLowerCase();
+  const resultSeverity = (SEVERITY_ORDER[incomingSeverity] ?? 0) > (SEVERITY_ORDER[existingSeverity] ?? 0)
+    ? incoming.baseline
+    : existing.baseline;
+
+  const unsupported = Array.from(new Set([...(existing.unsupported || []), ...(incoming.unsupported || [])]));
+  return {
+    label: existing.label,
+    baseline: resultSeverity,
+    unsupported
+  };
+}
+
+async function checkXPathAgainstHtmlBaseline(locator) {
+  const map = await loadHtmlBaselineData();
+  if (!map || map.size === 0) return null;
+
+  const features = parseXPathFeatures(locator);
+  const risksMap = new Map();
+
+  const record = (id) => {
+    if (!id) return;
+    const entry = map.get(id);
+    if (!entry) return;
+
+    const risk = {
+      label: entry.label,
+      baseline: entry.baseline,
+      unsupported: []
+    };
+
+    if (entry.support) {
+      for (const br of Object.keys(TARGETS)) {
+        const min = entry.support[br];
+        const tgt = TARGETS[br];
+        if (!min) risk.unsupported.push(`${br}: unknown`);
+        else if (versionLt(tgt, min)) risk.unsupported.push(`${br} < ${min}`);
+      }
+    }
+
+    if (risksMap.has(entry.id)) {
+      const merged = mergeRisks(risksMap.get(entry.id), risk);
+      risksMap.set(entry.id, merged);
+    } else {
+      risksMap.set(entry.id, risk);
+    }
+  };
+
+  for (const el of features.elements) {
+    if (el && el !== '*') {
+      record(`html.elements.${el}`);
+    }
+  }
+
+  for (const { element, attribute } of features.attributes) {
+    if (!attribute) continue;
+    if (element && element !== '*') {
+      record(`html.elements.${element}.${attribute}`);
+    }
+    record(`html.global_attributes.${attribute}`);
+  }
+
+  return Array.from(risksMap.values());
+}
+
+function parseXPathFeatures(xpath) {
+  const elements = new Set();
+  const attributes = [];
+  let lastElement = '*';
+  const len = xpath.length;
+
+  function skipWhitespace(index) {
+    while (index < len && /\s/.test(xpath[index])) index++;
+    return index;
+  }
+
+  function readName(index) {
+    index = skipWhitespace(index);
+    if (index >= len) return { name: null, end: index };
+    if (xpath[index] === '*') {
+      return { name: '*', end: index + 1 };
+    }
+    if (!/[A-Za-z_]/.test(xpath[index])) return { name: null, end: index };
+    let end = index + 1;
+    while (end < len && /[A-Za-z0-9_:-]/.test(xpath[end])) end++;
+    return { name: xpath.slice(index, end).toLowerCase(), end };
+  }
+
+  let i = 0;
+  while (i < len) {
+    if (xpath[i] === '/') {
+      let j = i;
+      while (j < len && xpath[j] === '/') j++;
+      const { name, end } = readName(j);
+      if (name) {
+        lastElement = name;
+        if (name !== '*') elements.add(name);
+        i = end;
+        continue;
+      }
+      i = j;
+      continue;
+    }
+
+    if (xpath[i] === ':' && xpath[i + 1] === ':') {
+      const { name, end } = readName(i + 2);
+      if (name) {
+        lastElement = name;
+        if (name !== '*') elements.add(name);
+        i = end;
+        continue;
+      }
+    }
+
+    if (xpath[i] === '@') {
+      const { name, end } = readName(i + 1);
+      if (name) {
+        attributes.push({ element: lastElement || '*', attribute: name });
+        i = end;
+        continue;
+      }
+    }
+
+    i++;
+  }
+
+  return {
+    elements: Array.from(elements),
+    attributes
+  };
+}
+
+function paintHtmlBaseline(slotIndex, risks) {
+  if (risks === null) {
+    paintBaselineState(slotIndex, 'xpath', {
+      className: "baseline-state-neutral",
+      title: BASELINE_MESSAGES.missing_html,
+    });
+    return;
+  }
+
+  if (!risks || risks.length === 0) {
+    paintBaselineState(slotIndex, 'xpath', {
+      className: "baseline-state-ok",
+      title: BASELINE_MESSAGES.html_ok,
+    });
+    return;
+  }
+
+  const worst = worstSeverity(risks);
+  let className = "baseline-state-neutral";
+  let severity = worst || "unknown";
+
+  if (worst === "limited") {
+    className = "baseline-state-warn";
+    severity = "limited";
+  } else if (worst === "low") {
+    className = "baseline-state-neutral";
+    severity = "low";
+  } else if (worst === "high") {
+    className = "baseline-state-ok";
+    severity = "ok";
+  }
+
+  const tooltip = formatTooltip(severity, risks, BASELINE_MESSAGES.unknown);
+  paintBaselineState(slotIndex, 'xpath', { className, title: tooltip });
 }
 
 export async function onLocatorSet({ slotIndex, locator, variant }) {
@@ -212,16 +404,43 @@ export async function onLocatorSet({ slotIndex, locator, variant }) {
     return;
   }
 
-  if (variant !== 'css') {
-    paintBaselineBadge(slotIndex, variant, null);
+  if (variant === 'css') {
+    const css = s.startsWith('css=') ? s.slice(4) : s;
+    if (!css) {
+      paintBaselineState(slotIndex, 'css', {
+        className: "baseline-state-neutral",
+        title: BASELINE_MESSAGES.missing_css,
+      });
+      return;
+    }
+    const risks = await checkCssLocatorAgainstBaseline(css);
+    paintCssBaseline(slotIndex, risks);
     return;
   }
 
-  const css = s.startsWith('css=') ? s.slice(4) : s;
-  if (!css) {
-    paintBaselineBadge(slotIndex, variant, []);
+  if (variant === 'xpath') {
+    const risks = await checkXPathAgainstHtmlBaseline(s);
+    paintHtmlBaseline(slotIndex, risks);
     return;
   }
-  const risks = await checkLocatorAgainstBaseline(css);
-  paintBaselineBadge(slotIndex, variant, risks);
+
+  paintBaselineState(slotIndex, variant, {
+    className: "baseline-state-neutral",
+    title: BASELINE_MESSAGES.unknown,
+  });
+}
+
+export function paintBaselineBadge(slotIndex, variant, risks) {
+  if (variant === 'css') {
+    paintCssBaseline(slotIndex, risks);
+    return;
+  }
+  if (variant === 'xpath') {
+    paintHtmlBaseline(slotIndex, risks);
+    return;
+  }
+  paintBaselineState(slotIndex, variant, {
+    className: "baseline-state-neutral",
+    title: BASELINE_MESSAGES.unknown,
+  });
 }
