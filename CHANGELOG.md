@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Changed
+- `npm run build` limpia `dist` automáticamente (`rimraf`) previo al empaquetado para evitar residuos entre compilaciones.
 - Centralización del estado del elemento capturado en `background.js`, evitando lecturas obsoletas entre popup y pestañas.
 - `content_script.js` ahora sincroniza badges y telemetría usando el DOM capturado sin depender de `chrome.storage.local`.
 - `tests/smoke/smoke.spec.ts` ejecuta el flujo real de captura con clic derecho y documenta consideraciones MV3 para futuros ajustes.
