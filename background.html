@@ -12,28 +12,38 @@
             border: 0;
         }
 
-        /* badges Baseline */
-        .badge-baseline {
-            display: inline-block;
-            padding: .25rem .5rem;
-            border-radius: 999px;
-            font-size: 12px;
-            margin-left: 6px;
+        .baseline-state {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            color: #102231;
+            border-width: 1px;
         }
 
-        .badge-ok {
-            background: #1f3a2a;
-            color: #b9f6c1;
+        .baseline-state:disabled {
+            color: #102231;
+            opacity: 1;
         }
 
-        .badge-warn {
-            background: #3a351f;
-            color: #ffe8a3;
+        .baseline-state-na {
+            background-color: #f4f6fb !important;
+            border-color: #c9cfde !important;
         }
 
-        .badge-neutral {
-            background: #3a455a;
-            color: #e7ecf3;
+        .baseline-state-ok {
+            background-color: #d4f4e2 !important;
+            border-color: #2f8f4e !important;
+            color: #0f3a1f;
+        }
+
+        .baseline-state-warn {
+            background-color: #fff1da !important;
+            border-color: #c87a00 !important;
+            color: #7a3f00;
+        }
+
+        .baseline-state-neutral {
+            background-color: #e7ecf7 !important;
+            border-color: #495875 !important;
+            color: #1f2d45;
         }
 
     </style>
@@ -43,101 +53,168 @@
     <div class="bg-primary text-white d-flex align-items-center justify-content-between mb-2"
         style="background-color: #231F51;">
         <img src="IMG/logo_color.png" alt="Descripción de la imagen" class="mx-auto" style="height: 40px;">
-        <button class="btn btn-sm btn-dark" type="submit" id="btnHaka" data-bs-toggle="tooltip" title="Quienes Somos">
+        <button class="btn btn-sm btn-dark" type="submit" id="btnHaka" data-bs-toggle="tooltip" title="title_about">
             <i class='fa fa-commenting-o' style='font-size:18px'></i>
         </button>
         <button class="btn btn-sm btn-dark" data-bs-toggle="modal" data-bs-target="#hakaconfigmodal" id="btnHakaConf"
-            data-bs-toggle="tooltip" title="Configuraciones">
+            data-bs-toggle="tooltip" title="title_settings">
             <i class='fa fa-wrench' style='font-size:18px'></i>
         </button>
     </div>
 
     <div class="container">
-        <div class="row">
-            <div class="col-12"><label data-i18n="title_result">:</label></div>
-        </div>
         <div class="row mb-2">
-            <div class="col-12 d-flex align-items-center gap-2">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="cssModeSwitch">
-                    <label class="form-check-label" for="cssModeSwitch" data-i18n="css_mode_label"></label>
-                </div>
-                <small class="text-muted" data-i18n="css_mode_hint"></small>
+            <div class="col-12">
+                <h6 class="text-uppercase small text-muted" data-i18n="title_result"></h6>
             </div>
+        </div>
+        <div class="row fw-semibold text-uppercase small border-bottom pb-1 mb-2">
+            <div class="col">XPath</div>
+            <div class="col">CSS</div>
+            <div class="col-auto text-center" style="width: 40px;"><span class="visually-hidden">WebElement</span></div>
         </div>
 
         <!-- Slot 1 -->
-        <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes1"></button>
-            <!-- NUEVO: badge Baseline -->
-            <span id="baselineBadge1" class="badge-baseline badge-neutral">Baseline</span>
-            <input type="text" class="form-control form-control-sm" disabled="true" id="xpath1"
-                placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb1" data-bs-toggle="tooltip" title="title_towe">
-                <i class='fa fa-code' style='font-size:19px'></i>
-            </button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp1" data-bs-toggle="tooltip" title="title_copy">
-                <i class='fa fa-copy' style='font-size:19px'></i>
-            </button>
+        <div class="row align-items-center mb-2 g-1">
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantRes1" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="xpath1"
+                        placeholder="title_place" data-slot="1">
+                    <button class="btn btn-sm btn-info" type="button" id="btnxp1" data-bs-toggle="tooltip"
+                        title="title_copy">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantCss1" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="css1"
+                        placeholder="title_place_css" data-slot="1">
+                    <button class="btn btn-sm btn-info" type="button" id="btncp1" data-bs-toggle="tooltip"
+                        title="title_copy_css">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-auto text-center" style="width: 40px;">
+                <button class="btn btn-sm btn-dark w-100" type="button" id="btnwb1" data-bs-toggle="tooltip"
+                    title="title_towe">
+                    <i class='fa fa-code' style='font-size:19px'></i>
+                </button>
+            </div>
         </div>
 
         <!-- Slot 2 -->
-        <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes2"></button>
-            <!-- NUEVO -->
-            <span id="baselineBadge2" class="badge-baseline badge-neutral">Baseline</span>
-            <input type="text" class="form-control form-control-sm" disabled="true" id="xpath2"
-                placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb2" data-bs-toggle="tooltip" title="title_towe">
-                <i class='fa fa-code' style='font-size:19px'></i>
-            </button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp2" data-bs-toggle="tooltip" title="title_copy">
-                <i class='fa fa-copy' style='font-size:19px'></i>
-            </button>
+        <div class="row align-items-center mb-2 g-1">
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantRes2" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="xpath2"
+                        placeholder="title_place" data-slot="2">
+                    <button class="btn btn-sm btn-info" type="button" id="btnxp2" data-bs-toggle="tooltip"
+                        title="title_copy">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantCss2" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="css2"
+                        placeholder="title_place_css" data-slot="2">
+                    <button class="btn btn-sm btn-info" type="button" id="btncp2" data-bs-toggle="tooltip"
+                        title="title_copy_css">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-auto text-center" style="width: 40px;">
+                <button class="btn btn-sm btn-dark w-100" type="button" id="btnwb2" data-bs-toggle="tooltip"
+                    title="title_towe">
+                    <i class='fa fa-code' style='font-size:19px'></i>
+                </button>
+            </div>
         </div>
 
         <!-- Slot 3 -->
-        <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes3"></button>
-            <!-- NUEVO -->
-            <span id="baselineBadge3" class="badge-baseline badge-neutral">Baseline</span>
-            <input type="text" class="form-control form-control-sm" disabled="true" id="xpath3"
-                placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb3" data-bs-toggle="tooltip" title="title_towe">
-                <i class='fa fa-code' style='font-size:19px'></i>
-            </button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp3" data-bs-toggle="tooltip" title="title_copy">
-                <i class='fa fa-copy' style='font-size:19px'></i>
-            </button>
+        <div class="row align-items-center mb-2 g-1">
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantRes3" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="xpath3"
+                        placeholder="title_place" data-slot="3">
+                    <button class="btn btn-sm btn-info" type="button" id="btnxp3" data-bs-toggle="tooltip"
+                        title="title_copy">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantCss3" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="css3"
+                        placeholder="title_place_css" data-slot="3">
+                    <button class="btn btn-sm btn-info" type="button" id="btncp3" data-bs-toggle="tooltip"
+                        title="title_copy_css">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-auto text-center" style="width: 40px;">
+                <button class="btn btn-sm btn-dark w-100" type="button" id="btnwb3" data-bs-toggle="tooltip"
+                    title="title_towe">
+                    <i class='fa fa-code' style='font-size:19px'></i>
+                </button>
+            </div>
         </div>
 
         <!-- Slot 4 -->
-        <div class="input-group mb-1">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnCantRes4"></button>
-            <!-- NUEVO -->
-            <span id="baselineBadge4" class="badge-baseline badge-neutral">Baseline</span>
-            <input type="text" class="form-control form-control-sm" disabled="true" id="xpath4"
-                placeholder="title_place">
-            <button class="btn btn-sm btn-dark" type="submit" id="btnwb4" data-bs-toggle="tooltip" title="title_towe">
-                <i class='fa fa-code' style='font-size:19px'></i>
-            </button>
-            <button class="btn btn-sm btn-info" type="submit" id="btnxp4" data-bs-toggle="tooltip" title="title_copy">
-                <i class='fa fa-copy' style='font-size:19px'></i>
-            </button>
+        <div class="row align-items-center mb-2 g-1">
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantRes4" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="xpath4"
+                        placeholder="title_place" data-slot="4">
+                    <button class="btn btn-sm btn-info" type="button" id="btnxp4" data-bs-toggle="tooltip"
+                        title="title_copy">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col">
+                <div class="input-group input-group-sm">
+                    <button class="btn btn-sm btn-dark" type="button" id="btnCantCss4" data-bs-toggle="tooltip"
+                        title="tooltip_matches"></button>
+                    <input type="text" class="form-control baseline-state baseline-state-na" disabled id="css4"
+                        placeholder="title_place_css" data-slot="4">
+                    <button class="btn btn-sm btn-info" type="button" id="btncp4" data-bs-toggle="tooltip"
+                        title="title_copy_css">
+                        <i class='fa fa-copy' style='font-size:19px'></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-auto text-center" style="width: 40px;">
+                <button class="btn btn-sm btn-dark w-100" type="button" id="btnwb4" data-bs-toggle="tooltip"
+                    title="title_towe">
+                    <i class='fa fa-code' style='font-size:19px'></i>
+                </button>
+            </div>
         </div>
 
         <!--Sección historico / Generación de POM-->
         <div class="row mb-3">
             <div class="col-11">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" disabled id="pom_switch" name="darkmode" value="yes"
-                        checked="true">
-                    <label class="form-check-label" for="mySwitch" id="POM_Label" data-i18n="pom_label"></label>
-                    <label class="form-check-label" for="mySwitch" id="Historico_Label" style="display: none;">Registrar
-                        Historico</label>
-                </div>
+                <h6 class="text-uppercase small text-muted" data-i18n="pom_section_title"></h6>
                 <div class="form-group">
-                    <!--<label data-i18n="historical"></label>-->
                     <textarea class="form-control form-control-sm" id="textoArea" style="display: none;"
                         rows="6"></textarea>
                     <textarea class="form-control form-control-sm" id="textoArea_POM" rows="6"></textarea>
@@ -145,11 +222,11 @@
             </div>
             <div class="col-1 d-flex flex-column align-items-center justify-content-center">
                 <button class="btn btn-sm btn-dark mb-2" type="submit" id="downloadHis" data-bs-toggle="tooltip"
-                    title="title_downHist">
+                    title="tooltip_pom_download">
                     <i class='fa fa-cloud-download' style='font-size:19px'></i>
                 </button>
                 <button class="btn btn-sm btn-warning mb-2" type="submit" id="eraseHis" data-bs-toggle="tooltip"
-                    title="title_cleanHis">
+                    title="tooltip_pom_clear">
                     <i class='fa fa-magic' style='font-size:19px'></i>
                 </button>
             </div>

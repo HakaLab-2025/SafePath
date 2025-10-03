@@ -113,6 +113,30 @@
   "title_copy": {
     "message": "Copiar Xpath"
   },
+  "tooltip_matches": {
+    "message": "Total de coincidencias del selector en el DOM"
+  },
+  "pom_section_title": {
+    "message": "Gestión de POM"
+  },
+  "tooltip_pom_download": {
+    "message": "Descargar POM"
+  },
+  "tooltip_pom_clear": {
+    "message": "Limpiar POM"
+  },
+  "title_about": {
+    "message": "¿Quiénes somos?"
+  },
+  "title_settings": {
+    "message": "Configuraciones"
+  },
+  "title_place_css": {
+    "message": "Sin CSS para mostrar"
+  },
+  "title_copy_css": {
+    "message": "Copiar CSS"
+  },
   "title_downHist": {
     "message": "Descargar Histórico"
   },

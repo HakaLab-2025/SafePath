@@ -9,18 +9,26 @@ function niceNameFromCss(css) {
 
 
 export function activarPOM() {
-    let activate = document.getElementById('pom_switch');
-    if (activate.checked) {
-        document.getElementById('textoArea_POM').style = 'display:block; height: 165px;';
-        document.getElementById('POM_Label').style = 'display:block';
-        document.getElementById('Historico_Label').style = 'display:none';
-        document.getElementById('textoArea').style = 'display:none; height: 165px;';
+    const activate = document.getElementById('pom_switch');
+    const textoArea = document.getElementById('textoArea');
+    const textoAreaPom = document.getElementById('textoArea_POM');
+
+    if (!textoArea || !textoAreaPom) {
+        return;
     }
-    else {
-        document.getElementById('Historico_Label').style = 'display:block';
-        document.getElementById('textoArea').style = 'display:block; height: 165px; ';
-        document.getElementById('POM_Label').style = 'display:none';
-        document.getElementById('textoArea_POM').style = 'display:none; height: 165px;';
+
+    if (!activate) {
+        textoArea.style = 'display:none; height: 165px;';
+        textoAreaPom.style = 'display:block; height: 165px;';
+        return;
+    }
+
+    if (activate.checked) {
+        textoAreaPom.style = 'display:block; height: 165px;';
+        textoArea.style = 'display:none; height: 165px;';
+    } else {
+        textoArea.style = 'display:block; height: 165px;';
+        textoAreaPom.style = 'display:none; height: 165px;';
     }
 }
 

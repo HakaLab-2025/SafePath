@@ -113,6 +113,30 @@
   "title_copy": {
     "message": "Copy Xpath"
   },
+  "tooltip_matches": {
+    "message": "Total matches for this selector in the DOM"
+  },
+  "pom_section_title": {
+    "message": "POM management"
+  },
+  "tooltip_pom_download": {
+    "message": "Download POM"
+  },
+  "tooltip_pom_clear": {
+    "message": "Clear POM"
+  },
+  "title_about": {
+    "message": "About us"
+  },
+  "title_settings": {
+    "message": "Settings"
+  },
+  "title_place_css": {
+    "message": "No CSS selector to show"
+  },
+  "title_copy_css": {
+    "message": "Copy CSS"
+  },
   "title_downHist": {
     "message": "Download Historic"
   },

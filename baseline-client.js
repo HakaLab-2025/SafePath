@@ -69,47 +69,159 @@ export async function checkLocatorAgainstBaseline(locator) {
   return hits;
 }
 
-export function paintBaselineBadge(slotIndex, risks) {
-  const el = document.getElementById(`baselineBadge${slotIndex}`);
-  if (!el) return;
+const BASELINE_STATE_CLASSES = [
+  "baseline-state-ok",
+  "baseline-state-warn",
+  "baseline-state-neutral",
+  "baseline-state-na",
+];
 
-  if (!risks || risks.length === 0) {
-    el.classList.remove("badge-warn", "badge-neutral");
-    el.classList.add("badge-ok");
-    el.textContent = "Baseline: OK";
-    el.title = "";
+const BASELINE_MESSAGES = {
+  ok: "Baseline ✓ Widely available across major browsers.",
+  limited: "Baseline ⚠ Limited support across major browsers.",
+  low: "Baseline ⚠ Partial support across major browsers.",
+  unknown: "Baseline ? Compatibility unknown.",
+  na: "Baseline ✕ Not evaluated for XPath selectors.",
+  missing: "Baseline ? CSS selector not available for this slot.",
+};
+
+function resolveInputElement(slotIndex, variant) {
+  if (variant === 'css') {
+    return document.getElementById(`css${slotIndex}`);
+  }
+  return document.getElementById(`xpath${slotIndex}`);
+}
+
+function applyTooltip(el, text) {
+  if (!el) return;
+  const tooltipText = (text || "").trim();
+  if (tooltipText) {
+    el.setAttribute("title", tooltipText);
+    el.setAttribute("data-bs-title", tooltipText);
+  } else {
+    el.removeAttribute("title");
+    el.removeAttribute("data-bs-title");
+  }
+
+  const Tooltip = window?.bootstrap?.Tooltip;
+  if (!Tooltip) return;
+
+  let instance = Tooltip.getInstance(el);
+  if (!tooltipText) {
+    if (instance) instance.dispose();
     return;
   }
 
-  // peor severidad entre varias features
+  if (!instance) {
+    instance = new Tooltip(el, { trigger: "hover", placement: "auto" });
+  }
+
+  if (typeof instance.setContent === "function") {
+    instance.setContent({ '.tooltip-inner': tooltipText });
+  } else if (instance.tip?.querySelector) {
+    const inner = instance.tip.querySelector('.tooltip-inner');
+    if (inner) inner.textContent = tooltipText;
+  }
+}
+
+function paintBaselineState(slotIndex, variant, state) {
+  const input = resolveInputElement(slotIndex, variant);
+  if (!input) return;
+
+  input.classList.remove(...BASELINE_STATE_CLASSES);
+
+  const { className, title } = state;
+  if (className) input.classList.add("baseline-state", className);
+  else input.classList.add("baseline-state");
+
+  applyTooltip(input, title);
+}
+
+function buildDetailFromRisks(risks) {
+  if (!risks || risks.length === 0) return "";
+  return risks
+    .map((risk) => {
+      const unsupported = (risk.unsupported || []).join(', ');
+      if (unsupported) {
+        return `${risk.label}: ${unsupported}`;
+      }
+      if (risk.baseline) {
+        return `${risk.label}: baseline ${risk.baseline}`;
+      }
+      return risk.label;
+    })
+    .join(' • ');
+}
+
+export function paintBaselineBadge(slotIndex, variant, risks) {
+  if (variant !== 'css') {
+    paintBaselineState(slotIndex, variant, {
+      className: "baseline-state-na",
+      title: BASELINE_MESSAGES.na,
+    });
+    return;
+  }
+
+  if (risks === null) {
+    paintBaselineState(slotIndex, variant, {
+      className: "baseline-state-neutral",
+      title: BASELINE_MESSAGES.missing,
+    });
+    return;
+  }
+
+  if (!risks || risks.length === 0) {
+    paintBaselineState(slotIndex, variant, {
+      className: "baseline-state-ok",
+      title: BASELINE_MESSAGES.ok,
+    });
+    return;
+  }
+
   const order = { "limited": 3, "low": 2, "high": 1, "": 0, "unknown": 0, null: 0, undefined: 0 };
   const worst = risks.reduce((acc, r) => {
     const b = (r?.baseline ?? "").toString().toLowerCase();
     return (order[b] ?? 0) > (order[acc] ?? 0) ? b : acc;
   }, "");
 
-  el.classList.remove("badge-warn", "badge-neutral", "badge-ok");
-  let label = "";
-  if (worst === "limited") { el.classList.add("badge-warn"); label = "Baseline: Limited"; }
-  else if (worst === "low") { el.classList.add("badge-neutral"); label = "Baseline: Low"; }
-  else if (worst === "high") { el.classList.add("badge-ok"); label = "Baseline: High"; }
-  else { el.classList.add("badge-neutral"); label = "Baseline: Unknown"; }
+  let className = "baseline-state-neutral";
+  let severity = "unknown";
 
-  const unsupportedTxt = risks.flatMap(r => r.unsupported || []).join(", ");
-  el.textContent = unsupportedTxt ? `${label} · Compat: riesgo (${unsupportedTxt})` : label;
-  el.title = risks.map(r => `${r.label}: baseline=${r.baseline ?? "desconocido"}`).join("\n");
+  if (worst === "limited") {
+    className = "baseline-state-warn";
+    severity = "limited";
+  } else if (worst === "low") {
+    className = "baseline-state-neutral";
+    severity = "low";
+  } else if (worst === "high") {
+    className = "baseline-state-ok";
+    severity = "ok";
+  }
+
+  const detail = buildDetailFromRisks(risks);
+  const baseMessage = BASELINE_MESSAGES[severity] || BASELINE_MESSAGES.unknown;
+  const tooltip = detail ? `${baseMessage} (${detail})` : baseMessage;
+
+  paintBaselineState(slotIndex, variant, { className, title: tooltip });
 }
 
-export async function onLocatorSet(slotIndex, locatorStr) {
-  const s = (locatorStr || "").trim();
-  const isCss = s.startsWith("css=");
-  if (!isCss) { // XPath → no aplica baseline CSS
-    paintBaselineBadge(slotIndex, []); // Baseline OK/N/A
+export async function onLocatorSet({ slotIndex, locator, variant }) {
+  const s = (locator || "").trim();
+  if (!s) {
+    paintBaselineBadge(slotIndex, variant, null);
     return;
   }
-  const css = s.slice(4);
+
+  if (variant !== 'css') {
+    paintBaselineBadge(slotIndex, variant, null);
+    return;
+  }
+
+  const css = s.startsWith('css=') ? s.slice(4) : s;
+  if (!css) {
+    paintBaselineBadge(slotIndex, variant, []);
+    return;
+  }
   const risks = await checkLocatorAgainstBaseline(css);
-  paintBaselineBadge(slotIndex, risks);
+  paintBaselineBadge(slotIndex, variant, risks);
 }
-
-

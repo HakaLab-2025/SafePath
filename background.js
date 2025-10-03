@@ -415,41 +415,20 @@ async function creaXpath(createdWin, sourceTabId, targetTabId) {
     };
     sendMessageToTab(targetTabId, { action: "setCaptureContext", payload: capturePayload });
 
-    // Modo CSS ON/OFF
-    const { cssMode } = await chrome.storage.sync.get({ cssMode: false });
-    if (cssMode) {
-      const cssCandidates = buildCssCandidates(elementWeb, elementWebPadre || {});
-      const c1 = cssCandidates[0];
-      const c2 = cssCandidates[1];
-      const c3 = cssCandidates[2];
-      const c4 = cssCandidates[3];
-
-      xpath1 = "css=" + c1;
-      xpath2 = "css=" + c2;
-      xpath3 = "css=" + c3;
-      xpath4 = "css=" + c4;
-
-      chrome.runtime.sendMessage({
-        type: "HakaPath.cssCandidates",
-        payload: {
-          c1: "css=" + c1,
-          c2: "css=" + c2,
-          c3: "css=" + c3,
-          c4: "css=" + c4,
-          cssMode: true
-        }
-      });
-    } else {
-      chrome.runtime.sendMessage({
-        type: "HakaPath.cssCandidates",
-        payload: { cssMode: false }
-      });
-    }
+    const cssCandidates = buildCssCandidates(elementWeb, elementWebPadre || {});
+    const c1 = cssCandidates?.[0] ? `css=${cssCandidates[0]}` : '';
+    const c2 = cssCandidates?.[1] ? `css=${cssCandidates[1]}` : '';
+    const c3 = cssCandidates?.[2] ? `css=${cssCandidates[2]}` : '';
+    const c4 = cssCandidates?.[3] ? `css=${cssCandidates[3]}` : '';
 
     sendMessageToTab(targetTabId, { action: "setXpathValue1", value: xpath1 });
     sendMessageToTab(targetTabId, { action: "setXpathValue2", value: xpath2 });
     sendMessageToTab(targetTabId, { action: "setXpathValue3", value: xpath3 });
     sendMessageToTab(targetTabId, { action: "setXpathValue4", value: xpath4 });
+    sendMessageToTab(targetTabId, { action: "setCssValue1", value: c1 });
+    sendMessageToTab(targetTabId, { action: "setCssValue2", value: c2 });
+    sendMessageToTab(targetTabId, { action: "setCssValue3", value: c3 });
+    sendMessageToTab(targetTabId, { action: "setCssValue4", value: c4 });
     sendMessageToTab(targetTabId, { action: "setHistorico" });
   } catch (error) {
     console.info('Error al crear el xpath:', error);

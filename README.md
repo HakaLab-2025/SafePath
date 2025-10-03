@@ -29,31 +29,30 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - Generación de hasta cuatro estrategias por elemento (atributos, jerarquía, texto, alternativa del nodo padre).
 - Conteo inmediato de coincidencias en el DOM y avisos cuando el selector requiere ajustes.
 - Conversión del locator a WebElement/Selenium en Python, Java, JavaScript o C#.
-- Un modo alternativo de “CSS selectors” con análisis de compatibilidad Baseline + Chrome.
+- Generación paralela de selectores XPath y CSS con análisis Baseline/Chrome integrado.
 - Creación automática de un Page Object Model (POM) reutilizable en los mismos lenguajes soportados.
 
 ## Características principales
 
 - **Captura contextual:** clic derecho (o gestos equivalentes) en la página para registrar el elemento y abrir HakaPath desde el menú "Obtener HakaPath".
 - **Multi-localizadores:** cuatro slots con estrategias diferentes (selector directo, padre + hijo, buscador alternativo), disponibles por completo en modo Full.
-- **Conteo de coincidencias:** badges `btnCantRes*` muestran cuántas veces aparece el locator en el DOM (`success`, `danger`, `info`).
+- **Conteo de coincidencias:** cada slot muestra badges propios para XPath y CSS que indican cuántas veces aparece el selector en el DOM (`success`, `danger`, `info`).
 - **Conversión a WebElement:** botón `</>` transforma el locator activo en snippets Selenium en el lenguaje elegido.
 - **Histórico configurable:** guarda N resultados (hasta 30) y permite exportarlos como TXT/Python/Java/JavaScript/C#.
 - **Internacionalización:** interfaz bilingüe (es/en) y textos centralizados en `_locales/<idioma>/messages.json`.
 - **Registro y activación Full:** flujo de registro conectado a Supabase para habilitar funciones avanzadas (slots extra, POM, configuraciones extendidas).
 
-## Modo CSS y compatibilidad Baseline
+## Compatibilidad Baseline
 
-- Switch `Crear CSS selectors` guarda la preferencia en `chrome.storage.sync` y fuerza a HakaPath a construir selectores CSS junto con sus equivalentes XPath.
-- Cada slot muestra un badge "Baseline" alimentado por `public/baseline-compat-min.json`. El comando `onLocatorSet` consulta el dataset y pinta el estado (`OK`, `Limited`, etc.) además de mostrar riesgos de compatibilidad por navegador.
-- Slot 3 genera una alternativa compatible con Chrome (sin `:has()`), mientras que el slot 4 ilustra un selector con `:has()` (marcado como Limited por Baseline).
+- Cada slot muestra dos columnas (XPath y CSS) con estados Baseline basados en `public/baseline-compat-min.json`. La integración marca los riesgos (`OK`, `Limited`, etc.) y detalla navegadores/versiones en el tooltip.
+- Los selectores CSS incluyen variantes como `:has()` para ilustrar compatibilidad limitada; los XPath se marcan como "no evaluado".
 - El dataset puede actualizarse ejecutando `node scripts/extract-compat.mjs` (requiere acceso a la fuente de datos original) y reemplazando el JSON en `public/`.
 
 ## Generador Page Object Model (POM)
 
-- El interruptor `Crear POM` habilita una textarea dedicada (`textoArea_POM`) donde se automatiza la construcción de atributos POM en el lenguaje configurado.
-- Cada vez que se copia un locator (`Copiar Xpath/CSS`) se agrega automáticamente a la plantilla POM correspondiente (`create_pom.js`).
-- El exportador detecta si el switch está activo y aplica envoltorios básicos según el lenguaje (clase Python/Java, namespace C#, etc.).
+- La textarea de POM permanece visible para registrar los selectores agregados al copiar (sólo se persiste en modo Full).
+- Cada vez que se copia un locator (XPath o CSS) se agrega automáticamente a la plantilla POM correspondiente (`create_pom.js`).
+- El exportador detecta si hay contenido POM y aplica envoltorios básicos según el lenguaje (clase Python/Java, namespace C#, etc.).
 - Las descargas respetan la extensión correcta (`.py`, `.java`, `.js`, `.cs`) y adjuntan cabeceras mínimas para cada lenguaje.
 - Para cambiar de lenguaje sin perder consistencia, se exige limpiar el POM almacenado.
 
@@ -61,11 +60,11 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 
 | Capacidad | Lite (estado inicial) | Full |
 |-----------|-----------------------|------|
-| Localizadores habilitados | 1 slot + badges básicos | 4 slots (XPath o CSS) con conversión WebElement completa |
-| Baseline y modo CSS | Lectura de badges, sin switch persistente | Switch activo + generación automática de candidatos CSS |
+| Localizadores habilitados | 1 slot XPath/CSS con badges básicos | 4 slots con XPath + CSS, conversión WebElement y POM |
+| Compatibilidad Baseline | Lectura de estados (sin POM) | Estados completos + tooltips de soporte detallado |
 | Histórico | Mensaje informativo, sin exportar | Histórico editable + exportación multi-formato |
-| Generación POM | Deshabilitada | Disponible (switch `Crear POM`) |
-| Registro remoto de XPaths | No guarda e-mail | Al copiar, registra `xpath` + `url` + `mail` en Supabase |
+| Generación POM | Vista sólo lectura | Disponible (registro automático al copiar) |
+| Registro remoto de XPaths | No guarda e-mail | Al copiar, registra `xpath/css` + `url` + `mail` en Supabase |
 | Configuración avanzada | Ajustes limitados | Lenguaje Selenium, idioma UI, límite histórico |
 
 ## Requisitos
@@ -97,9 +96,9 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 ## Flujo de uso
 
 1. Haz clic derecho sobre un elemento en cualquier página y elige **Obtener HakaPath**.
-2. El popup se centra y carga los localizadores (XPath por defecto). Activa el switch de CSS si quieres alternativas CSS.
-3. Revisa los badges de coincidencias y los badges Baseline para validar compatibilidad.
-4. Copia el locator o conviértelo a WebElement. Si estás en modo Full y el switch POM está activo, el atributo se añadirá a la plantilla POM.
+2. El popup muestra, para cada slot, los selectores XPath y CSS junto con su estado Baseline.
+3. Usa los botones de copia o de WebElement para obtener el formato que necesites. Los WebElements respetan el último campo enfocado (XPath o CSS).
+4. Si estás en modo Full, los selectores copiados se agregan automáticamente al POM mostrado en la sección inferior.
 5. Exporta el histórico o el POM según necesites compartirlo con el equipo.
 
 ## Configuración
@@ -107,7 +106,6 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - **Lenguaje Selenium (`selLenguajeWE`):** define cómo se formatean los WebElements / POM.
 - **Idioma UI (`sellenguaje`):** español o inglés.
 - **Límite histórico (`maxHist`):** 1..30 entradas guardadas.
-- **Modo CSS (`cssModeSwitch`):** sincronizado vía `chrome.storage.sync` para que se mantenga entre ventanas.
 - **Registro POM:** al cambiar de lenguaje con POM poblado, se solicita limpiar el registro para evitar inconsistencias.
 
 ## Datos enviados a Haka Lab
@@ -121,7 +119,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 - `manifest.json`: permisos (`contextMenus`, `tabs`, `storage`, `windows`) y declaración MV3.
 - `background.js`: service worker con menú contextual, generación XPath/CSS y orquestación entre tabs.
 - `content_script.js`: captura del elemento, badges, histórico, registro, telemetría y helpers de compatibilidad.
-- `background.html`: UI principal (Bootstrap + FontAwesome) con switches de CSS/POM y badges Baseline.
+- `background.html`: UI principal (Bootstrap + FontAwesome) con selectores XPath/CSS, botones de acción y sección POM.
 - `create_pom.js`: lógica de generación POM por lenguaje.
 - `baseline-hook.js` / `baseline-client.js`: renderizado y análisis de compatibilidad Baseline.
 - `public/baseline-compat-min.json`: dataset comprimido con reglas utilizados por Baseline.

@@ -6,8 +6,56 @@ const lenguajeSelect = "lenguajeSelect";
 var idiomaSelect = "es";
 window.statusHaka = '0';
 const xpaths = ['btnxp1', 'btnxp2', 'btnxp3', 'btnxp4'];
+const cssCopies = ['btncp1', 'btncp2', 'btncp3', 'btncp4'];
 const webE = ['btnwb1', 'btnwb2', 'btnwb3', 'btnwb4'];
 const xpathsInp = ['xpath1', 'xpath2', 'xpath3', 'xpath4'];
+const cssInp = ['css1', 'css2', 'css3', 'css4'];
+const canonicalLocatorBySlot = {
+    1: { xpath: '', css: '' },
+    2: { xpath: '', css: '' },
+    3: { xpath: '', css: '' },
+    4: { xpath: '', css: '' }
+};
+const locatorModeBySlot = {
+    1: { xpath: 'locator', css: 'locator' },
+    2: { xpath: 'locator', css: 'locator' },
+    3: { xpath: 'locator', css: 'locator' },
+    4: { xpath: 'locator', css: 'locator' }
+};
+
+function slotIndexFromId(actionOrId) {
+    const match = /([0-9])$/.exec(actionOrId || '');
+    return match ? parseInt(match[1], 10) : NaN;
+}
+
+function ensureSlotEntry(slot) {
+    if (!canonicalLocatorBySlot[slot]) {
+        canonicalLocatorBySlot[slot] = { xpath: '', css: '' };
+    }
+    if (!locatorModeBySlot[slot]) {
+        locatorModeBySlot[slot] = { xpath: 'locator', css: 'locator' };
+    }
+}
+
+function setCanonicalLocator(slot, type, value) {
+    if (Number.isNaN(slot)) return;
+    ensureSlotEntry(slot);
+    canonicalLocatorBySlot[slot][type] = typeof value === 'string' ? value : '';
+}
+
+function getCanonicalLocator(slot, type) {
+    if (Number.isNaN(slot)) return '';
+    ensureSlotEntry(slot);
+    return canonicalLocatorBySlot[slot][type] || '';
+}
+
+function markLocatorMode(slot, element, type, mode) {
+    ensureSlotEntry(slot);
+    locatorModeBySlot[slot][type] = mode;
+    if (element) {
+        element.dataset.mode = mode;
+    }
+}
 const habDesh = ['downloadHis', 'eraseHis', 'selLenguajeWE', 'maxHist'];
 const hakamsg = "Creado en (Created in) www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
 const DEFAULT_LOCALE = 'es';
@@ -65,71 +113,88 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
     let valoresRecuperados; // Definir antes del condicional
 
-    const actionsMap = {
-        "setXpathValue1": "xpath1",
-        "setXpathValue2": "xpath2",
-        "setXpathValue3": "xpath3",
-        "setXpathValue4": "xpath4"
+    const locatorActionMap = {
+        "setXpathValue1": { slot: 1, type: 'xpath', inputId: 'xpath1', counterId: 'btnCantRes1' },
+        "setXpathValue2": { slot: 2, type: 'xpath', inputId: 'xpath2', counterId: 'btnCantRes2' },
+        "setXpathValue3": { slot: 3, type: 'xpath', inputId: 'xpath3', counterId: 'btnCantRes3' },
+        "setXpathValue4": { slot: 4, type: 'xpath', inputId: 'xpath4', counterId: 'btnCantRes4' },
+        "setCssValue1": { slot: 1, type: 'css', inputId: 'css1', counterId: 'btnCantCss1' },
+        "setCssValue2": { slot: 2, type: 'css', inputId: 'css2', counterId: 'btnCantCss2' },
+        "setCssValue3": { slot: 3, type: 'css', inputId: 'css3', counterId: 'btnCantCss3' },
+        "setCssValue4": { slot: 4, type: 'css', inputId: 'css4', counterId: 'btnCantCss4' }
     };
 
-    if (Object.hasOwn(actionsMap, message.action)) {
+    if (Object.hasOwn(locatorActionMap, message.action)) {
         try {
-            const elementId = actionsMap[message.action];
-            const element = document.getElementById(elementId);
+            const config = locatorActionMap[message.action];
+            const { slot, type, inputId, counterId } = config;
+            const element = document.getElementById(inputId);
             if (element) {
-                const actualizarBadge = () => {
-                    if (!message.value) return;
+                const rawLocator = typeof message.value === 'string' ? message.value : '';
+                const isLiteLocked = window.statusHaka === '0' && slot !== 1;
+
+                const actualizarBadge = (valorParaContar) => {
+                    const counter = document.getElementById(counterId);
+                    if (!valorParaContar) {
+                        if (counter) counter.innerHTML = '';
+                        return;
+                    }
+
                     const dom = currentDomSnapshot;
-                    const numero = dom ? buscarCoincidenciasGeneric(dom, message.value) : 0;
+                    const numero = dom ? buscarCoincidenciasGeneric(dom, valorParaContar) : 0;
                     let color = "success";
                     if (numero > 1) {
                         color = "danger";
                     } else if (numero === 0) {
                         color = "info";
-                        if (element.value && !element.value.includes('(sugerido para mejora)')) {
+                        if (type === 'xpath' && element.value && !element.value.includes('(sugerido para mejora)')) {
                             element.value = element.value + " (sugerido para mejora)";
                         }
                     }
 
-                    if (actionsMap[message.action] === "xpath1") {
-                        document.getElementById('btnCantRes1').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                    } else if (actionsMap[message.action] === "xpath2") {
-                        document.getElementById('btnCantRes2').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                    } else if (actionsMap[message.action] === "xpath3") {
-                        document.getElementById('btnCantRes3').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
-                    } else if (actionsMap[message.action] === "xpath4") {
-                        document.getElementById('btnCantRes4').innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
+                    if (counter) {
+                        counter.innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
                     }
                 };
 
-                if (window.statusHaka === '0' && message.action === "setXpathValue1") {
-                    element.value = message.value;
-                    actualizarBadge();
-
-                } else if (window.statusHaka === '1') {
-                    element.value = message.value;
-
-                    if (message.action === "setXpathValue1") {
-                        agregarAlHistorialXpath(message.value + "").catch(() => {/* contexto cerrado: ignorar */ });
-                    }
-
-                    actualizarBadge();
-
-                    document.getElementById('pom_switch').disabled = false;
-                    document.getElementById('textoArea_POM').disabled = true;
-
-                } else {
+                if (isLiteLocked) {
+                    setCanonicalLocator(slot, type, '');
+                    markLocatorMode(slot, element, type, 'locked');
+                    element.dataset.locatorRaw = '';
                     getTextLeng('msn_nofullxpath').then(text => {
                         element.value = text;
-                        document.getElementById('textoArea_POM').value = text;
-                        document.getElementById('textoArea_POM').disabled = true;
+                        if (type === 'xpath') {
+                            const pomArea = document.getElementById('textoArea_POM');
+                            if (pomArea) pomArea.value = text;
+                            if (pomArea) pomArea.disabled = true;
+                        }
                     });
+                    const counter = document.getElementById(counterId);
+                    if (counter) counter.innerHTML = '';
+                } else {
+                    setCanonicalLocator(slot, type, rawLocator);
+                    element.dataset.locatorRaw = rawLocator;
+                    markLocatorMode(slot, element, type, 'locator');
+                    element.value = rawLocator;
+
+                    if (type === 'xpath' && window.statusHaka === '1' && slot === 1 && rawLocator) {
+                        agregarAlHistorialXpath(rawLocator + "").catch(() => { /* extensión recargada */ });
+                    }
+
+                    actualizarBadge(rawLocator);
+
+                    if (type === 'xpath') {
+                        const pomSwitch = document.getElementById('pom_switch');
+                        const pomArea = document.getElementById('textoArea_POM');
+                        if (pomSwitch) pomSwitch.disabled = false;
+                        if (pomArea) pomArea.disabled = true;
+                    }
                 }
             }
             sendResponse(2);
         } catch (error) {
             sendResponse(1);
-            console.info('Error al añadir el segundo xpath al historico');
+            console.info('Error al procesar el locator recibido', error);
         }
     } else if (message.action === "setCaptureContext") {
         currentDomSnapshot = message?.payload?.domSnapshot || '';
@@ -199,16 +264,15 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             document.getElementById('textoArea_POM').style = "height: 165px; display:block";
         }
 
-        for (let i = 0; i < xpaths.length; i++) {
-            if (i > 0 && window.statusHaka === '0') //deshabilita los botones en la version noFull
-            {
-                document.getElementById(xpaths[i]).disabled = true;
-                document.getElementById(webE[i]).disabled = true;
-            } else {
-                document.getElementById(xpaths[i]).disabled = false;
-                document.getElementById(webE[i]).disabled = false;
-            }
-        }
+    for (let i = 0; i < xpaths.length; i++) {
+        const disable = i > 0 && window.statusHaka === '0';
+        const btnXPath = document.getElementById(xpaths[i]);
+        const btnCss = document.getElementById(cssCopies[i]);
+        const btnWb = document.getElementById(webE[i]);
+        if (btnXPath) btnXPath.disabled = disable;
+        if (btnCss) btnCss.disabled = disable;
+        if (btnWb) btnWb.disabled = disable;
+    }
         sendResponse(1);
     }
     else if (message.action === 'firstOpen') {
@@ -441,12 +505,27 @@ async function registrarElemento(payload) {
  * Activa lo necesario al finalizar la carga de contenido en el DOM, eventos clicks
  */
 document.addEventListener("DOMContentLoaded", function () {
-    for (let i = 0; i < xpaths.length; i++) {
+    for (let i = 0; i < xpathsInp.length; i++) {
+        const slot = i + 1;
         const btnXp = document.getElementById(xpaths[i]);
+        const btnCss = document.getElementById(cssCopies[i]);
         const btnWb = document.getElementById(webE[i]);
-        if (btnXp) btnXp.addEventListener("click", function () { copiarAlPortapapeles(xpathsInp[i]); });
-        if (btnWb) btnWb.addEventListener("click", function () { toWebElement(xpathsInp[i]); });
+        const xpathInput = document.getElementById(xpathsInp[i]);
+        const cssInput = document.getElementById(cssInp[i]);
+
+        if (btnXp) btnXp.addEventListener("click", function () { copiarAlPortapapeles(xpathsInp[i], 'xpath'); });
+        if (btnCss) btnCss.addEventListener("click", function () { copiarAlPortapapeles(cssInp[i], 'css'); });
+        if (btnWb) btnWb.addEventListener("click", function () { toWebElement(slot); });
+
+        if (xpathInput) {
+            xpathInput.dataset.mode = 'locator';
+        }
+        if (cssInput) {
+            cssInput.dataset.mode = 'locator';
+        }
     }
+
+    activarPOM();
 
     const elDownloadHis = document.getElementById('downloadHis');
     const elEraseHis = document.getElementById('eraseHis');
@@ -486,64 +565,117 @@ document.addEventListener("DOMContentLoaded", function () {
 /**
  * Copia de los xpath al portapapeles
  */
-async function copiarAlPortapapeles(xpath) {
-    var texto = document.getElementById(xpath).value;
-    var xpathCopiado = document.getElementById(xpath).value;
+async function copiarAlPortapapeles(inputId, type = 'xpath') {
+    const element = document.getElementById(inputId);
+    if (!element) return;
+
+    const slot = slotIndexFromId(inputId);
+    const texto = element.value;
+    const canonical = getCanonicalLocator(slot, type);
+
     navigator.clipboard.writeText(texto).then(function () {
         getTextLeng('msn_hakapath_copy').then(text => {
             Swal.fire(text, '', 'success');
-            add_to_pm(xpathCopiado);
-        })
+            if (canonical) {
+                add_to_pm(canonical);
+            }
+        });
 
     }).catch(function (err) {
         console.info("Error al copiar al portapapeles: ", err);
     });
-    const mail = await obtenerMailUsr();
-    const urlxpath = await obtenerUrlxpath();
-    Api_conection_xpath(texto, urlxpath, mail);
+
+    try {
+        const mail = await obtenerMailUsr();
+        const urlxpath = await obtenerUrlxpath();
+        Api_conection_xpath(texto, urlxpath, mail);
+    } catch (error) {
+        console.info('Error al enviar telemetría de copy:', error);
+    }
 }
 
 /**
  * Lógica para pasar de xpath a webElement según el lenguaje configurado. 
  * Si el cliente presiona nuevamente el botón de conversion, el input muestra nuevamente el xpath.
  */
-function toWebElement(wb) {
-    const element = document.getElementById(wb);
-    if (!element || element.value.length === 0) return;
+function toWebElement(slot) {
+    if (Number.isNaN(slot)) return;
 
-    const text = element.value;
-    // Toggle back si ya está en formato driver.*
-    if (text.includes('driver')) {
-        const clean = text.split('"');
-        element.value = clean[1] || text;
+    const prescriptMapXPath = {
+        "Python": inner => `driver.find_element_by_xpath("${inner}")`,
+        "Javascript": inner => `driver.findElement(By.xpath("${inner}"))`,
+        "Java": inner => `driver.findElement(By.xpath("${inner}"))`,
+        "C#": inner => `driver.FindElement(By.XPath("${inner}"))`
+    };
+    const prescriptMapCSS = {
+        "Python": inner => `driver.find_element_by_css_selector("${inner}")`,
+        "Javascript": inner => `driver.findElement(By.cssSelector("${inner}"))`,
+        "Java": inner => `driver.findElement(By.cssSelector("${inner}"))`,
+        "C#": inner => `driver.FindElement(By.CssSelector("${inner}"))`
+    };
+
+    const variants = [
+        { type: 'xpath', inputId: `xpath${slot}`, isCss: false },
+        { type: 'css', inputId: `css${slot}`, isCss: true }
+    ];
+
+    const elements = variants.map(v => {
+        const el = document.getElementById(v.inputId);
+        return { ...v, element: el };
+    });
+
+    const shouldRevert = elements.every(({ element, type }) => {
+        if (!element) return true;
+        const mode = locatorModeBySlot[slot]?.[type] || element.dataset.mode || 'locator';
+        return mode === 'webelement';
+    });
+
+    if (shouldRevert) {
+        elements.forEach(({ element, type }) => {
+            if (!element) return;
+            const canonical = getCanonicalLocator(slot, type);
+            const fallback = element.dataset.locatorRaw || element.value || '';
+            const value = canonical || fallback;
+            element.value = value;
+            markLocatorMode(slot, element, type, 'locator');
+        });
         return;
     }
 
-    // Detecta CSS vs XPath (tu input trae "css=..." cuando cssMode está ON)
-    const isCss = text.startsWith('css=');
-    const inner = isCss ? text.slice(4) : text;
-
-    const prescriptMapXPath = {
-        "Python": `driver.find_element_by_xpath("${inner}")`,
-        "Javascript": `driver.findElement(By.xpath("${inner}"))`,
-        "Java": `driver.findElement(By.xpath("${inner}"))`,
-        "C#": `driver.FindElement(By.XPath("${inner}"))`
-    };
-    const prescriptMapCSS = {
-        "Python": `driver.find_element_by_css_selector("${inner}")`,
-        "Javascript": `driver.findElement(By.cssSelector("${inner}"))`,
-        "Java": `driver.findElement(By.cssSelector("${inner}"))`,
-        "C#": `driver.FindElement(By.CssSelector("${inner}"))`
-    };
-
     chrome.storage.local.get(lenguajeSelect, function (result) {
-        try {
-            const lang = result.lenguajeSelect || "";
-            const prescript = isCss ? (prescriptMapCSS[lang] || '') : (prescriptMapXPath[lang] || '');
-            if (prescript) element.value = prescript;
-        } catch (error) {
-            console.info('Error al convertir a WebElement:', error);
-        }
+        const lang = result?.lenguajeSelect || "";
+
+        elements.forEach(({ element, type, isCss }) => {
+            if (!element) return;
+
+            let canonical = getCanonicalLocator(slot, type);
+            const fallback = element.dataset.locatorRaw || element.value || '';
+            if (!canonical && fallback) {
+                setCanonicalLocator(slot, type, fallback);
+                canonical = fallback;
+            }
+
+            if (!canonical) {
+                markLocatorMode(slot, element, type, 'locator');
+                return;
+            }
+
+            const inner = isCss ? canonical.replace(/^css=/, '') : canonical;
+            const prescriptFactory = isCss ? prescriptMapCSS[lang] : prescriptMapXPath[lang];
+            if (typeof prescriptFactory !== 'function') {
+                return;
+            }
+
+            try {
+                const snippet = prescriptFactory(inner);
+                if (snippet) {
+                    element.value = snippet;
+                    markLocatorMode(slot, element, type, 'webelement');
+                }
+            } catch (error) {
+                console.info('Error al convertir a WebElement:', error);
+            }
+        });
     });
 }
 
@@ -552,8 +684,9 @@ function toWebElement(wb) {
  * Elimina el historico almacenado localmente
  */
 async function deleteHistorico() {
-    let activate = document.getElementById('pom_switch');
-    if (activate.checked) {
+    const activate = document.getElementById('pom_switch');
+    const usePom = !activate || activate.checked;
+    if (usePom) {
         const [title, text, confirmText, cancelText] = await Promise.all([
             getTextLeng('pom_clear_title'),
             getTextLeng('pom_clear_message'),
@@ -679,9 +812,10 @@ async function downloadHistorico() {
             extensionFile = 'txt';
     }
 
-    let activate = document.getElementById('pom_switch');
+    const activate = document.getElementById('pom_switch');
+    const usePom = !activate || activate.checked;
     let hist = '';
-    if (activate.checked) {
+    if (usePom) {
         const pomContent = document.getElementById('textoArea_POM').value.replace(/\n/g, '\n\n');
         hist = templateHeader + pomContent + templateFooter;
     } else {

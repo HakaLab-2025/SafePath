@@ -19,6 +19,9 @@
 - `scripts/baseline-scan.mjs` para auditar APIs JS contra Baseline (Chrome/Edge) y generar `public/baseline-js-report.json`.
 - Script npm `baseline:scan` que falla cuando se usan APIs fuera de Baseline.
 - Configuración de ESLint (`eslint.config.mjs`, `.browserslistrc`) y script `npm run lint` para linting de `dist/` con reglas de compatibilidad Baseline.
+- Popup reorganizado: cada slot muestra XPath y CSS en paralelo con contadores independientes, botón WebElement común y tooltips Baseline contextualizados.
+- Contadores integrados dentro de cada input; el estado Lite deshabilita los botones extra conservando el primer slot activo.
+- Paleta y tooltips renovados para los campos de selectores, alineados con el análisis Baseline.
 
 ### Known Issues
 - El escenario "centraliza el elemento capturado por pestaña" en Playwright puede fallar si el service worker MV3 se suspende; ver comentario en la prueba para recomendaciones.
