@@ -235,10 +235,11 @@ function obtenerOConfigurarPOM(targetTabId) {
 function obtenerOConfigurarLenguaje() {
   return new Promise((resolve, _reject) => {
     chrome.storage.local.get("lenguajeSelect", (result) => {
-      if (!("lenguajeSelect" in result)) {
-        chrome.storage.local.set({ 'lenguajeSelect': 'Python' }, () => { resolve('Python'); });
+      const stored = result?.lenguajeSelect;
+      if (stored !== 'Python') {
+        chrome.storage.local.set({ 'lenguajeSelect': 'Python', 'fileSelect': 'Python' }, () => { resolve('Python'); });
       } else {
-        resolve(result.lenguajeSelect);
+        resolve('Python');
       }
     });
   });
@@ -247,7 +248,8 @@ function obtenerOConfigurarLenguaje() {
 function obtenerOConfigurarMaxHis() {
   try {
     chrome.storage.local.get("maxHistoricSelect", function (result) {
-      if (!("maxHistoricSelect" in result)) {
+      const stored = result?.maxHistoricSelect;
+      if (stored !== maxHistDefault) {
         chrome.storage.local.set({ 'maxHistoricSelect': maxHistDefault });
       }
     });

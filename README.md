@@ -34,7 +34,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 ## Características principales
 
 - **Captura contextual:** clic derecho (o gestos equivalentes) en la página para registrar el elemento y abrir HakaPath desde el menú "Obtener HakaPath".
-- **Multi-localizadores:** cuatro slots con estrategias diferentes (selector directo, padre + hijo, buscador alternativo).
+- **Multi-localizadores:** cuatro slots con estrategias diferentes (selector directo, padre + hijo, buscador alternativo) siempre disponibles.
 - **Conteo de coincidencias:** cada slot muestra badges propios para XPath y CSS que indican cuántas veces aparece el selector en el DOM (`success`, `danger`, `info`).
 - **Conversión a WebElement:** botón `</>` transforma el locator activo en snippets Selenium en el lenguaje elegido.
 - **Histórico configurable:** guarda N resultados (hasta 30) y permite exportarlos como TXT/Python/Java/JavaScript/C#.
@@ -49,14 +49,14 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 ## Generador Page Object Model (POM)
 
 - La textarea de POM permanece visible para registrar los selectores agregados al copiar.
-- Cada vez que se copia un locator (XPath o CSS) se agrega automáticamente a la plantilla POM correspondiente (`create_pom.js`).
-- El exportador detecta si hay contenido POM y aplica envoltorios básicos según el lenguaje (clase Python/Java, namespace C#, etc.).
-- Las descargas respetan la extensión correcta (`.py`, `.java`, `.js`, `.cs`) y adjuntan cabeceras mínimas para cada lenguaje.
+- Cada vez que se copia un locator (XPath o CSS) se agrega automáticamente a la plantilla POM en Python (`create_pom.js`).
+- El exportador detecta si hay contenido POM y aplica la estructura base en Python (clase y selectores).
+- Las descargas respetan la extensión `.py` y adjuntan las cabeceras mínimas para Python.
 - Para cambiar de lenguaje sin perder consistencia, se exige limpiar el POM almacenado.
 
 ## Disponibilidad de funcionalidades
 
-SafePath habilita los cuatro slots, el histórico exportable y el generador POM sin necesidad de registro ni activaciones adicionales.
+SafePath habilita los cuatro slots, el histórico exportable y el generador POM (Python) sin necesidad de registro ni activaciones adicionales.
 
 ## Requisitos
 
@@ -93,9 +93,9 @@ SafePath habilita los cuatro slots, el histórico exportable y el generador POM 
 
 ## Configuración
 
-- **Lenguaje Selenium (`selLenguajeWE`):** define cómo se formatean los WebElements / POM.
+- **Lenguaje Selenium (`selLenguajeWE`):** fijo en Python (control visible pero deshabilitado con referencia a la versión Full).
 - **Idioma UI (`sellenguaje`):** español o inglés.
-- **Límite histórico (`maxHist`):** 1..30 entradas guardadas.
+- **Límite histórico (`maxHist`):** fijo en 10 entradas (control visible pero deshabilitado con referencia a la versión Full).
 - **Registro POM:** al cambiar de lenguaje con POM poblado, se solicita limpiar el registro para evitar inconsistencias.
 
 ## Datos enviados a Haka Lab

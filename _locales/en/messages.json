@@ -17,11 +17,17 @@
   "config_leng": {
     "message": "Language for Selenium"
   },
+  "config_lang_disabled_tooltip": {
+    "message": "Available in HakaPath Full on the Chrome Web Store"
+  },
   "config_file": {
     "message": "Output file"
   },
   "config_maxhis": {
     "message": "Maximum history size"
+  },
+  "config_history_disabled_tooltip": {
+    "message": "Editable in HakaPath Full on the Chrome Web Store"
   },
   "config_save": {
     "message": "Save"

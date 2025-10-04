@@ -21,6 +21,8 @@ const locatorModeBySlot = {
     3: { xpath: 'locator', css: 'locator' },
     4: { xpath: 'locator', css: 'locator' }
 };
+const DEFAULT_POM_LANGUAGE = 'Python';
+const DEFAULT_MAX_HIST = '10';
 
 function slotIndexFromId(actionOrId) {
     const match = /([0-9])$/.exec(actionOrId || '');
@@ -272,7 +274,7 @@ async function obtenerConfigHist() {
         if ((maxHistoricSelect in result)) {
             return result.maxHistoricSelect;
         } else {
-            return "10";
+            return DEFAULT_MAX_HIST;
         }
     } catch (error) {
         console.info('Error al leer el valor del máximo histórico:', error);
@@ -288,7 +290,7 @@ async function agregarAlHistorialXpath(nuevoValor) {
         // Si la extensión se recargó o el popup se cerró, evita usar chrome.*
         if (!chrome.runtime?.id) return;
 
-        const maxHist = await obtenerConfigHist().catch(() => "10");
+        const maxHist = await obtenerConfigHist().catch(() => DEFAULT_MAX_HIST);
 
         await new Promise((resolve) => {
             try {
@@ -298,7 +300,7 @@ async function agregarAlHistorialXpath(nuevoValor) {
                     const texto = formatearTextoParaGuardado(nuevoValor);
                     historialXpath.push(texto);
 
-                    const limite = parseInt(maxHist || "10", 10);
+                    const limite = parseInt(maxHist || DEFAULT_MAX_HIST, 10);
                     if (historialXpath.length > limite) {
                         historialXpath.splice(0, historialXpath.length - limite);
                     }
@@ -480,6 +482,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const elBtnHakaConf = document.getElementById('btnHakaConf');
     const elSaveConfig = document.getElementById('saveconfig');
     const elPomSwitch = document.getElementById('pom_switch');
+    const elSelLenguajeWE = document.getElementById('selLenguajeWE');
+    const elMaxHist = document.getElementById('maxHist');
 
     if (elDownloadHis) elDownloadHis.addEventListener("click", function () { downloadHistorico(); });
     if (elEraseHis) elEraseHis.addEventListener("click", function () { deleteHistorico(); });
@@ -487,6 +491,16 @@ document.addEventListener("DOMContentLoaded", function () {
     if (elBtnHakaConf) elBtnHakaConf.addEventListener("click", function () { obtenerConfiguraciones(); });
     if (elSaveConfig) elSaveConfig.addEventListener("click", function () { saveConfiguraciones(); });
     if (elPomSwitch) elPomSwitch.addEventListener("change", function () { activarPOM(); });
+
+    if (elSelLenguajeWE) {
+        elSelLenguajeWE.value = DEFAULT_POM_LANGUAGE;
+        elSelLenguajeWE.disabled = true;
+    }
+
+    if (elMaxHist) {
+        elMaxHist.value = DEFAULT_MAX_HIST;
+        elMaxHist.disabled = true;
+    }
 
     try {
         chrome.storage.local.get("POM", function (result) {
@@ -811,36 +825,24 @@ function mensajeHaka() {
 */
 async function obtenerConfiguraciones() {
     try {
-        const result = await new Promise((resolve) => {
-            chrome.storage.local.get(lenguajeSelect, (result) => { resolve(result); });
+        await new Promise((resolve) => {
+            chrome.storage.local.set({ lenguajeSelect: DEFAULT_POM_LANGUAGE, fileSelect: DEFAULT_POM_LANGUAGE }, () => { resolve(); });
         });
-
-        if ((lenguajeSelect in result)) {
-            document.getElementById('selLenguajeWE').value = result.lenguajeSelect;
+        const select = document.getElementById('selLenguajeWE');
+        if (select) {
+            select.value = DEFAULT_POM_LANGUAGE;
         }
     } catch (error) {
         console.info('Error al leer el valor:', error);
     }
 
     try {
-        const result = await new Promise((resolve) => {
-            chrome.storage.local.get("fileSelect", (result) => { resolve(result); });
+        await new Promise((resolve) => {
+            chrome.storage.local.set({ maxHistoricSelect: DEFAULT_MAX_HIST }, () => { resolve(); });
         });
-
-        if (("fileSelect" in result)) {
-            document.getElementById('selFileWE').value = result.fileSelect;
-        }
-    } catch (error) {
-        console.info('Error al leer el valor del tipo de archivo:', error);
-    }
-
-    try {
-        const result = await new Promise((resolve) => {
-            chrome.storage.local.get(maxHistoricSelect, (result) => { resolve(result); });
-        });
-
-        if ((maxHistoricSelect in result)) {
-            document.getElementById('maxHist').value = result.maxHistoricSelect;
+        const maxHistInput = document.getElementById('maxHist');
+        if (maxHistInput) {
+            maxHistInput.value = DEFAULT_MAX_HIST;
         }
     } catch (error) {
         console.info('Error al leer el valor del tipo de archivo:', error);
@@ -864,8 +866,16 @@ async function obtenerConfiguraciones() {
 Guarda la configuración seleccionada
 */
 async function saveConfiguraciones() {
-    const lenguaje = document.getElementById('selLenguajeWE').value;
-    const maxhist = document.getElementById('maxHist').value;
+    const lenguaje = DEFAULT_POM_LANGUAGE;
+    const maxhist = DEFAULT_MAX_HIST;
+    const selectLenguaje = document.getElementById('selLenguajeWE');
+    if (selectLenguaje) {
+        selectLenguaje.value = DEFAULT_POM_LANGUAGE;
+    }
+    const maxHistInput = document.getElementById('maxHist');
+    if (maxHistInput) {
+        maxHistInput.value = DEFAULT_MAX_HIST;
+    }
     const localeElement = document.getElementById('sellenguaje');
     let selectedLocale = localeElement?.value || DEFAULT_LOCALE;
     if (!SUPPORTED_LOCALES.includes(selectedLocale)) {

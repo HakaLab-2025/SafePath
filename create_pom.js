@@ -33,22 +33,7 @@ export function activarPOM() {
 }
 
 export function add_to_pm(locator) {
-    chrome.storage.local.get("lenguajeSelect", function (result) {
-        try {
-            const lenguaje = result?.lenguajeSelect?.toLowerCase();
-            if (lenguaje === 'python') {
-                python_pom(locator);
-            } else if (lenguaje === 'java') {
-                java_pom(locator);
-            } else if (lenguaje === 'c#') {
-                c_sharp_pom(locator);
-            } else if (lenguaje === 'javascript') {
-                js_pom(locator);
-            }
-        } catch (error) {
-            console.info('Error al intentar agregar el locator al POM:', error);
-        }
-    });
+    python_pom(locator);
 }
 
 function python_pom(locator) {
@@ -58,45 +43,6 @@ function python_pom(locator) {
     const name = isCss ? niceNameFromCss(loc) : extraerNombreElemento(locator);
     const name2 = isCss ? "" : (extraerNombreComplementario(locator) || "");
     const line = `  ${name}${name2 ? "_" + name2 : ""} = (By.${isCss ? "CSS_SELECTOR" : "XPATH"}, "${loc}")\n`;
-    const out = (result.POM || "") + line;
-    chrome.storage.local.set({ 'POM': out });
-    document.getElementById('textoArea_POM').value = out;
-  });
-}
-
-function java_pom(locator) {
-  chrome.storage.local.get("POM", function (result) {
-    const isCss = isCssLocator(locator);
-    const loc = normLocator(locator);
-    const name = (isCss ? niceNameFromCss(loc) : extraerNombreElemento(locator)) || "element";
-    const name2 = isCss ? "" : (extraerNombreComplementario(locator) || "");
-    const line = `  public static By ${name}${name2 ? "_" + name2 : ""} = By.${isCss ? "cssSelector" : "xpath"}("${loc}");\n`;
-    const out = (result.POM || "") + line;
-    chrome.storage.local.set({ 'POM': out });
-    document.getElementById('textoArea_POM').value = out;
-  });
-}
-
-function c_sharp_pom(locator) {
-  chrome.storage.local.get("POM", function (result) {
-    const isCss = isCssLocator(locator);
-    const loc = normLocator(locator);
-    const name = (isCss ? niceNameFromCss(loc) : extraerNombreElemento(locator)) || "Element";
-    const name2 = isCss ? "" : (extraerNombreComplementario(locator) || "");
-    const line = `  public IWebElement ${name}${name2 ? "_" + name2 : ""} => _driver.FindElement(By.${isCss ? "CssSelector" : "XPath"}("${loc}"));\n`;
-    const out = (result.POM || "") + line;
-    chrome.storage.local.set({ 'POM': out });
-    document.getElementById('textoArea_POM').value = out;
-  });
-}
-
-function js_pom(locator) {
-  chrome.storage.local.get("POM", function (result) {
-    const isCss = isCssLocator(locator);
-    const loc = normLocator(locator);
-    const name = (isCss ? niceNameFromCss(loc) : extraerNombreElemento(locator)) || "element";
-    const name2 = isCss ? "" : (extraerNombreComplementario(locator) || "");
-    const line = `  ${name}${name2 ? "_" + name2 : ""} = By.${isCss ? "css" : "xpath"}("${loc}");\n`;
     const out = (result.POM || "") + line;
     chrome.storage.local.set({ 'POM': out });
     document.getElementById('textoArea_POM').value = out;
