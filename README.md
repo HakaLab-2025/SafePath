@@ -8,7 +8,6 @@
 - [Características principales](#características-principales)
 - [Modo CSS y compatibilidad Baseline](#modo-css-y-compatibilidad-baseline)
 - [Generador Page Object Model (POM)](#generador-page-object-model-pom)
-- [Lite vs Full](#lite-vs-full)
 - [Requisitos](#requisitos)
 - [Preparar entorno de desarrollo](#preparar-entorno-de-desarrollo)
 - [Instalación en modo desarrollador](#instalación-en-modo-desarrollador)
@@ -35,12 +34,11 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 ## Características principales
 
 - **Captura contextual:** clic derecho (o gestos equivalentes) en la página para registrar el elemento y abrir HakaPath desde el menú "Obtener HakaPath".
-- **Multi-localizadores:** cuatro slots con estrategias diferentes (selector directo, padre + hijo, buscador alternativo), disponibles por completo en modo Full.
+- **Multi-localizadores:** cuatro slots con estrategias diferentes (selector directo, padre + hijo, buscador alternativo).
 - **Conteo de coincidencias:** cada slot muestra badges propios para XPath y CSS que indican cuántas veces aparece el selector en el DOM (`success`, `danger`, `info`).
 - **Conversión a WebElement:** botón `</>` transforma el locator activo en snippets Selenium en el lenguaje elegido.
 - **Histórico configurable:** guarda N resultados (hasta 30) y permite exportarlos como TXT/Python/Java/JavaScript/C#.
 - **Internacionalización:** interfaz bilingüe (es/en) y textos centralizados en `_locales/<idioma>/messages.json`.
-- **Registro y activación Full:** flujo de registro conectado a Supabase para habilitar funciones avanzadas (slots extra, POM, configuraciones extendidas).
 
 ## Compatibilidad Baseline
 
@@ -50,28 +48,20 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 
 ## Generador Page Object Model (POM)
 
-- La textarea de POM permanece visible para registrar los selectores agregados al copiar (sólo se persiste en modo Full).
+- La textarea de POM permanece visible para registrar los selectores agregados al copiar.
 - Cada vez que se copia un locator (XPath o CSS) se agrega automáticamente a la plantilla POM correspondiente (`create_pom.js`).
 - El exportador detecta si hay contenido POM y aplica envoltorios básicos según el lenguaje (clase Python/Java, namespace C#, etc.).
 - Las descargas respetan la extensión correcta (`.py`, `.java`, `.js`, `.cs`) y adjuntan cabeceras mínimas para cada lenguaje.
 - Para cambiar de lenguaje sin perder consistencia, se exige limpiar el POM almacenado.
 
-## Lite vs Full
+## Disponibilidad de funcionalidades
 
-| Capacidad | Lite (estado inicial) | Full |
-|-----------|-----------------------|------|
-| Localizadores habilitados | 1 slot XPath/CSS con badges básicos | 4 slots con XPath + CSS, conversión WebElement y POM |
-| Compatibilidad Baseline | Lectura de estados (sin POM) | Estados completos + tooltips de soporte detallado |
-| Histórico | Mensaje informativo, sin exportar | Histórico editable + exportación multi-formato |
-| Generación POM | Vista sólo lectura | Disponible (registro automático al copiar) |
-| Registro remoto de XPaths | No guarda e-mail | Al copiar, registra `xpath/css` + `url` + `mail` en Supabase |
-| Configuración avanzada | Ajustes limitados | Lenguaje Selenium, idioma UI, límite histórico |
+SafePath habilita los cuatro slots, el histórico exportable y el generador POM sin necesidad de registro ni activaciones adicionales.
 
 ## Requisitos
 
 - Navegador Chromium con soporte MV3 (Chrome, Edge, Brave).
 - Node.js 18+ para construir y ejecutar las pruebas Playwright (`npm v11` recomienda Node ≥20, aunque la build funciona con 18, ver warning).
-- Acceso de red para los endpoints Supabase si deseas habilitar registro de usuarios y logging de XPaths.
 
 ## Preparar entorno de desarrollo
 
@@ -98,7 +88,7 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 1. Haz clic derecho sobre un elemento en cualquier página y elige **Obtener HakaPath**.
 2. El popup muestra, para cada slot, los selectores XPath y CSS junto con su estado Baseline.
 3. Usa los botones de copia o de WebElement para obtener el formato que necesites. Los WebElements respetan el último campo enfocado (XPath o CSS).
-4. Si estás en modo Full, los selectores copiados se agregan automáticamente al POM mostrado en la sección inferior.
+4. Los selectores copiados se agregan automáticamente al POM mostrado en la sección inferior.
 5. Exporta el histórico o el POM según necesites compartirlo con el equipo.
 
 ## Configuración
@@ -110,15 +100,13 @@ HakaPath es una extensión de Chrome/Edge (Manifest V3) que captura elementos me
 
 ## Datos enviados a Haka Lab
 
-- **Registro:** `Api_conection` envía (Nombre, Email, Cargo) a Supabase (`Users`).
-- **Copiar localizador:** `Api_conection_xpath` registra `xpath/css`, URL origen y usuario (si está guardado) en Supabase (`Xpaths`).
-- El API key se genera desde `_gT()` (string Base64). Si necesitas desactivar esta telemetría, comenta las llamadas asociadas en `content_script.js`.
+SafePath no realiza registro remoto ni telemetría. El histórico, las preferencias y el POM se guardan exclusivamente en `chrome.storage` dentro del navegador del usuario.
 
 ## Estructura del proyecto
 
 - `manifest.json`: permisos (`contextMenus`, `tabs`, `storage`, `windows`) y declaración MV3.
 - `background.js`: service worker con menú contextual, generación XPath/CSS y orquestación entre tabs.
-- `content_script.js`: captura del elemento, badges, histórico, registro, telemetría y helpers de compatibilidad.
+- `content_script.js`: captura del elemento, badges, histórico y helpers de compatibilidad.
 - `background.html`: UI principal (Bootstrap + FontAwesome) con selectores XPath/CSS, botones de acción y sección POM.
 - `create_pom.js`: lógica de generación POM por lenguaje.
 - `baseline-hook.js` / `baseline-client.js`: renderizado y análisis de compatibilidad Baseline.
@@ -151,7 +139,7 @@ npx playwright test --config tests/playwright.config.ts
 Asegúrate de tener Chromium instalado (`npx playwright install chromium`).
 
 ## Roadmap
-- Añadir controles UI para habilitar/deshabilitar telemetría Supabase.
+- Automatizar lint, build y smoke tests en CI para cada pull request.
 
 ## Cómo contribuir
 

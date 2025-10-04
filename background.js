@@ -1,7 +1,6 @@
 const local_version = "HakaPath_v1.1";
 const maxHistDefault = '10';
 const windowsName = "HakaPath";
-var hakastateId = '0';
 var firstOpen = 0;
 // -----------------------------------------------------------------------------
 // Estado centralizado del elemento capturado por pestaña
@@ -208,7 +207,6 @@ chrome.contextMenus.onClicked.addListener(function (_info, tab) {
     }
   });
 
-  obtenerOConfigurarHakastate();
   obtenerOConfigurarFirstOpen();
   obtenerOConfigurarLenguaje();
   obtenerOConfigurarMaxHis();
@@ -255,20 +253,6 @@ function obtenerOConfigurarMaxHis() {
     });
   } catch (error) {
     console.error('Error al leer o configurar el valor del máx de registros:', error);
-  }
-}
-
-function obtenerOConfigurarHakastate() {
-  try {
-    chrome.storage.local.get("hakastate", function (result) {
-      if (!("hakastate" in result)) {
-        chrome.storage.local.set({ 'hakastate': '0' }, function () { });
-      } else {
-        hakastateId = result.hakastate;
-      }
-    });
-  } catch (error) {
-    console.error('Error al leer o configurar el valor del hakastate:', error);
   }
 }
 
@@ -404,7 +388,6 @@ async function creaXpath(createdWin, sourceTabId, targetTabId) {
 
     // Inicialización UI popup (idioma, estado, first open)
     sendMessageToTab(targetTabId, { action: "setIdioma" });
-    sendMessageToTab(targetTabId, { action: "setHakaState", value: hakastateId });
     sendMessageToTab(targetTabId, { action: "firstOpen", value: firstOpen });
 
     const capturePayload = {

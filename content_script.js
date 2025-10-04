@@ -4,7 +4,6 @@ const historicoXpath = "historicoXpath";
 const maxHistoricSelect = "maxHistoricSelect";
 const lenguajeSelect = "lenguajeSelect";
 var idiomaSelect = "es";
-window.statusHaka = '0';
 const xpaths = ['btnxp1', 'btnxp2', 'btnxp3', 'btnxp4'];
 const cssCopies = ['btncp1', 'btncp2', 'btncp3', 'btncp4'];
 const webE = ['btnwb1', 'btnwb2', 'btnwb3', 'btnwb4'];
@@ -56,7 +55,6 @@ function markLocatorMode(slot, element, type, mode) {
         element.dataset.mode = mode;
     }
 }
-const habDesh = ['downloadHis', 'eraseHis', 'selLenguajeWE', 'maxHist'];
 const hakamsg = "Creado en (Created in) www.hakalab.com\n##   ##  #######  ##   ##  #######  ##       #######  #######\n##   ##       ##  ##  ##        ##  ##            ##       ##\n#######  #######  #####    #######  ##       #######  ######\n##   ##  ##   ##  ##  ##   ##   ##  ##   ##  ##   ##  ##   ##\n##   ##  ##   ##  ##   ##  ##   ##  #######  ##   ##  #######\n";
 const DEFAULT_LOCALE = 'es';
 const SUPPORTED_LOCALES = ['es', 'en'];
@@ -131,7 +129,6 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             const element = document.getElementById(inputId);
             if (element) {
                 const rawLocator = typeof message.value === 'string' ? message.value : '';
-                const isLiteLocked = window.statusHaka === '0' && slot !== 1;
 
                 const actualizarBadge = (valorParaContar) => {
                     const counter = document.getElementById(counterId);
@@ -156,39 +153,22 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                         counter.innerHTML = '<span class="badge bg-' + color + '">' + numero + '</span>';
                     }
                 };
+                setCanonicalLocator(slot, type, rawLocator);
+                element.dataset.locatorRaw = rawLocator;
+                markLocatorMode(slot, element, type, 'locator');
+                element.value = rawLocator;
 
-                if (isLiteLocked) {
-                    setCanonicalLocator(slot, type, '');
-                    markLocatorMode(slot, element, type, 'locked');
-                    element.dataset.locatorRaw = '';
-                    getTextLeng('msn_nofullxpath').then(text => {
-                        element.value = text;
-                        if (type === 'xpath') {
-                            const pomArea = document.getElementById('textoArea_POM');
-                            if (pomArea) pomArea.value = text;
-                            if (pomArea) pomArea.disabled = true;
-                        }
-                    });
-                    const counter = document.getElementById(counterId);
-                    if (counter) counter.innerHTML = '';
-                } else {
-                    setCanonicalLocator(slot, type, rawLocator);
-                    element.dataset.locatorRaw = rawLocator;
-                    markLocatorMode(slot, element, type, 'locator');
-                    element.value = rawLocator;
+                if (type === 'xpath' && slot === 1 && rawLocator) {
+                    agregarAlHistorialXpath(rawLocator + "").catch(() => { /* extensión recargada */ });
+                }
 
-                    if (type === 'xpath' && window.statusHaka === '1' && slot === 1 && rawLocator) {
-                        agregarAlHistorialXpath(rawLocator + "").catch(() => { /* extensión recargada */ });
-                    }
+                actualizarBadge(rawLocator);
 
-                    actualizarBadge(rawLocator);
-
-                    if (type === 'xpath') {
-                        const pomSwitch = document.getElementById('pom_switch');
-                        const pomArea = document.getElementById('textoArea_POM');
-                        if (pomSwitch) pomSwitch.disabled = false;
-                        if (pomArea) pomArea.disabled = true;
-                    }
+                if (type === 'xpath') {
+                    const pomSwitch = document.getElementById('pom_switch');
+                    const pomArea = document.getElementById('textoArea_POM');
+                    if (pomSwitch) pomSwitch.disabled = false;
+                    if (pomArea) pomArea.disabled = true;
                 }
             }
             sendResponse(2);
@@ -209,28 +189,24 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     } else if (message.action === "setHistorico") {
         try {
             const textarea = document.getElementById('textoArea');
-            if (window.statusHaka === '0') {
-                getTextLeng('msn_nofullxpath').then(text => {
-                    textarea.value = text;
-                });
-                textarea.disabled = true;
-                sendResponse(1);
-                return true;
-            } else {
-                chrome.storage.local.get([historicoXpath], function (result) {
-                    const historicoXpathz = result.historicoXpath;
-                    let textoA = "";
-                    if (historicoXpathz && historicoXpathz.length > 0) {
-                        for (let i = historicoXpathz.length - 1; i >= 0; i--) {
-                            textoA = textoA + historicoXpathz[i] + "";
-                        }
-                    }
-                    textarea.value = textoA;
-                    sendResponse(valoresRecuperados);
-                });
-                textarea.disabled = true;
+            if (!textarea) {
+                sendResponse(2);
                 return true;
             }
+
+            chrome.storage.local.get([historicoXpath], function (result) {
+                const historicoXpathz = result.historicoXpath;
+                let textoA = "";
+                if (historicoXpathz && historicoXpathz.length > 0) {
+                    for (let i = historicoXpathz.length - 1; i >= 0; i--) {
+                        textoA = textoA + historicoXpathz[i] + "";
+                    }
+                }
+                textarea.value = textoA;
+                sendResponse(valoresRecuperados);
+            });
+            textarea.disabled = true;
+            return true;
         } catch (error) {
             sendResponse(2);
         }
@@ -245,35 +221,6 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         } catch (error) {
             console.info('Error en el lenguaje', error);
         }
-    }
-    else if (message.action === 'setHakaState') {
-        window.statusHaka = message.value;
-        habDesh.forEach(function (element) {
-            if (window.statusHaka === '0') {
-                document.getElementById(element).disabled = true;
-            } else {
-                document.getElementById(element).disabled = false;
-            }
-        });
-
-        if (window.statusHaka === '0') {
-            document.getElementById('register_section').style = "display:block";
-        } else {
-            document.getElementById('register_section').style = "display:none;";
-            document.getElementById('textoArea').style = "height: 165px; display:none";
-            document.getElementById('textoArea_POM').style = "height: 165px; display:block";
-        }
-
-    for (let i = 0; i < xpaths.length; i++) {
-        const disable = i > 0 && window.statusHaka === '0';
-        const btnXPath = document.getElementById(xpaths[i]);
-        const btnCss = document.getElementById(cssCopies[i]);
-        const btnWb = document.getElementById(webE[i]);
-        if (btnXPath) btnXPath.disabled = disable;
-        if (btnCss) btnCss.disabled = disable;
-        if (btnWb) btnWb.disabled = disable;
-    }
-        sendResponse(1);
     }
     else if (message.action === 'firstOpen') {
         if (message.value == 0) {
@@ -532,10 +479,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const elBtnHaka = document.getElementById('btnHaka');
     const elBtnHakaConf = document.getElementById('btnHakaConf');
     const elSaveConfig = document.getElementById('saveconfig');
-    const elToPro = document.getElementById('toPro');
-    const elSaveReg = document.getElementById('saveReg');
-    const elCheckTerms = document.getElementById('checkTerms');
-    const elCloseReg = document.getElementById('closehakaRegmodal');
     const elPomSwitch = document.getElementById('pom_switch');
 
     if (elDownloadHis) elDownloadHis.addEventListener("click", function () { downloadHistorico(); });
@@ -543,10 +486,6 @@ document.addEventListener("DOMContentLoaded", function () {
     if (elBtnHaka) elBtnHaka.addEventListener("click", function () { mensajeHaka(); });
     if (elBtnHakaConf) elBtnHakaConf.addEventListener("click", function () { obtenerConfiguraciones(); });
     if (elSaveConfig) elSaveConfig.addEventListener("click", function () { saveConfiguraciones(); });
-    if (elToPro) elToPro.addEventListener("change", function () { toProModal(); });
-    if (elSaveReg) elSaveReg.addEventListener("click", function () { registroUsr(); });
-    if (elCheckTerms) elCheckTerms.addEventListener("change", function () { checkTerms(); });
-    if (elCloseReg) elCloseReg.addEventListener("click", function () { restauracheckProModal(); });
     if (elPomSwitch) elPomSwitch.addEventListener("change", function () { activarPOM(); });
 
     try {
@@ -585,13 +524,6 @@ async function copiarAlPortapapeles(inputId, type = 'xpath') {
         console.info("Error al copiar al portapapeles: ", err);
     });
 
-    try {
-        const mail = await obtenerMailUsr();
-        const urlxpath = await obtenerUrlxpath();
-        Api_conection_xpath(texto, urlxpath, mail);
-    } catch (error) {
-        console.info('Error al enviar telemetría de copy:', error);
-    }
 }
 
 /**
@@ -1012,105 +944,6 @@ async function saveConfiguraciones() {
 }
 
 /****************************************  FIN Funciones complementarias ****************************************/
-/****************************************  Funciones para el Registro ****************************************/
-
-/**
- * Verifica que se ha marcado el chack para registrarse, si es asi muestra el modal de registro
- */
-function toProModal() {
-    const checkbox = document.getElementById('toPro');
-    if (checkbox.checked) {
-        $('#hakaRegmodal').modal('show');
-    }
-}
-
-/**
- * Si se han aceptado los terminos y condiciones habilita el botón de registro
- */
-function checkTerms() {
-    const checkbox = document.getElementById('checkTerms');
-    if (checkbox.checked) {
-        document.getElementById('saveReg').disabled = false;
-    } else {
-        document.getElementById('saveReg').disabled = true;
-    }
-}
-
-
-
-
-
-/**
- * Lógica para el registro del usuario. Verifica los campos del formulario, envia los datos y activa el aplicativo cambiando el hakastate
- */
-async function registroUsr() {
-    const checkbox = document.getElementById('checkTerms');
-    const nombre = document.getElementById('nameUsr').value;
-    const mail = document.getElementById('mailUsr').value;
-    const ocupacion = document.getElementById('occupUsr').value;
-    if (checkbox.checked) {
-        if (nombre.length > 2 && mail.length > 0 && validarCorreoElectronico(mail)) {
-
-            const resp = await Api_conection(nombre, mail, ocupacion);
-
-            if (resp) {
-                $('#hakaRegmodal').modal('hide');
-                getTextLeng('msn_register').then(text => {
-                    Swal.fire('', text, 'success');
-                });
-                document.getElementById('register_section').style = "display:none";
-                chrome.storage.local.set({ 'hakastate': '1' }, function () { });
-                chrome.storage.local.set({ 'mail': mail }, function () { });
-            } else {
-                $('#hakaRegmodal').modal('hide');
-                Promise.all([
-                    getTextLeng('alert_generic_title'),
-                    getTextLeng('msn_bad_register')
-                ]).then(([title, message]) => {
-                    Swal.fire(title || 'Upss!', message || '', 'error');
-                });
-            }
-        }
-        else {
-            obtenerLeng((idioma) => {
-                idioma;
-            });
-
-            Promise.all([
-                getTextLeng('alert_generic_title'),
-                getTextLeng('msn_error_register')
-            ]).then(([title, message]) => {
-                Swal.fire(title || 'Upss!', message || '', 'error');
-            });
-        }
-    } else {
-        Promise.all([
-            getTextLeng('alert_generic_title'),
-            getTextLeng('alert_terms_required')
-        ]).then(([title, message]) => {
-            Swal.fire(title || 'Upss!', message || '', 'error');
-        });
-    }
-}
-
-/**
- * Verifica que el mail cumpla con le formato minimo xxxxxx@xxxx.xxx
- */
-function validarCorreoElectronico(correo) {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return regex.test(correo);
-}
-
-/**
- * Si el cliente cierra el modal sin registrarse el check queda deshabilitado
- */
-function restauracheckProModal() {
-    const checkbox = document.getElementById('toPro');
-    checkbox.checked = false;
-}
-
-/****************************************  FIN Funciones para el Registro ****************************************/
-
 
 /****************************************  Funciones para el Idioma ****************************************/
 
@@ -1201,79 +1034,6 @@ function getTextLeng(key) {
 }
 
 
-async function Api_conection(name, mail, business, position) {
-    const url = 'https://xwofremzuhcvhxfgyjdd.supabase.co/rest/v1/Users';
-    const acceptTerm = _gT();
-    const data = {
-        Nombre: name,
-        Email: mail,
-        Cargo: position
-    };
-    console.log(data)
-    const options = {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'apikey': acceptTerm,
-            'Authorization': 'Bearer ' + acceptTerm
-        },
-        body: JSON.stringify(data)
-    };
-
-    try {
-        const response = await fetch(url, options);
-
-        if (response.status === 201) {
-            console.log('La respuesta fue 201 Created, sin body.');
-            return true;
-        }
-
-        console.log('HTTP status:', response.status);
-        return false;
-
-    } catch (error) {
-        console.error('Error:', error);
-        return false;
-    }
-}
-
-
-
-
-async function Api_conection_xpath(xpath, urlxpath, user) {
-    const url = 'https://xwofremzuhcvhxfgyjdd.supabase.co/rest/v1/Xpaths';
-    const acceptTerm = _gT();
-
-    const data = {
-        xpath: xpath,
-        url: urlxpath,
-        user: user
-    };
-    console.log(data)
-    const options = {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'apikey': acceptTerm,
-            'Authorization': 'Bearer ' + acceptTerm
-        },
-        body: JSON.stringify(data)
-    };
-
-    try {
-        const response = await fetch(url, options);
-
-        if (response.status === 201) {
-            console.log('La respuesta fue 201 Created, sin body.');
-        }
-
-        console.log('HTTP status:', response.status);
-
-    } catch (error) {
-        console.error('Error:', error);
-    }
-}
-
 function buscarCoincidenciasGeneric(htmlString, locator) {
     try {
         const temp = document.createElement('div');
@@ -1294,49 +1054,6 @@ function buscarCoincidenciasGeneric(htmlString, locator) {
 }
 
 
-async function obtenerMailUsr() {
-    try {
-        const result = await new Promise((resolve) => {
-            chrome.storage.local.get("mail", (result) => { resolve(result); });
-        });
-
-        if (("mail" in result)) {
-            return result.mail;
-        } else {
-            return "Sin Mail";
-        }
-    } catch (error) {
-        return "Sin Mail";
-    }
-}
-
-
-
-
-async function obtenerUrlxpath() {
-    if (currentCaptureContext.sourceUrl) {
-        return currentCaptureContext.sourceUrl;
-    }
-
-    try {
-        const result = await new Promise((resolve) => {
-            chrome.storage.local.get("urlxpath", (data) => { resolve(data); });
-        });
-
-        if (("urlxpath" in result)) {
-            return result.urlxpath;
-        }
-    } catch (error) {
-        // Ignorar y continuar con el valor por defecto
-    }
-
-    return "Localhost";
-}
-
-function _gT() {
-    const _e = 'ZXlKaGJHY2lPaUpJVXpJMU5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SnBjM01pT2lKemRYQmhZbUZ6WlNJc0luSmxaaUk2SW5oM2IyWnlaVzE2ZFdoamRtaDRabWQ1YW1Sa0lpd2ljbTlzWlNJNkluTmxjblpwWTJWZmNtOXNaU0lzSW1saGRDSTZNVGMwTkRRd01ETTROeXdpWlhod0lqb3lNRFU1T1RjMk16ZzNmUS5TTElVSi1zdUhBSGFmZ1h2T2dITXd1UHo1YU41enFaYjFCc1cwODRxbWQ4Cg==';
-    return atob(_e);
-}
 function normalizeHistoricoValue(value) {
     if (Array.isArray(value)) return value;
     if (typeof value === 'string') {

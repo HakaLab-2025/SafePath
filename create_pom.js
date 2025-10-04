@@ -32,32 +32,23 @@ export function activarPOM() {
     }
 }
 
-export function add_to_pm(xpathCopiado) 
-{
-    if(window.statusHaka === '1')
-    {
-        chrome.storage.local.get("lenguajeSelect", function (result) {
-            try {
-                const lenguaje = result.lenguajeSelect.toLowerCase();
-                console.log("estado: "+window.statusHaka);
-                if (lenguaje === 'python') 
-                {
-                    python_pom(xpathCopiado);
-                }else if(lenguaje === 'java')
-                {
-                    java_pom(xpathCopiado);
-                }else if(lenguaje === 'c#')
-                {
-                    c_sharp_pom(xpathCopiado);
-                }else if(lenguaje === 'javascript')
-                {
-                    js_pom(xpathCopiado);
-                }
-            } catch (error) {
-                console.info('Error al intentar obener el web element:', error);
+export function add_to_pm(locator) {
+    chrome.storage.local.get("lenguajeSelect", function (result) {
+        try {
+            const lenguaje = result?.lenguajeSelect?.toLowerCase();
+            if (lenguaje === 'python') {
+                python_pom(locator);
+            } else if (lenguaje === 'java') {
+                java_pom(locator);
+            } else if (lenguaje === 'c#') {
+                c_sharp_pom(locator);
+            } else if (lenguaje === 'javascript') {
+                js_pom(locator);
             }
-        });
-    }else{console.log('version no resigtrada, no guarda POM');}
+        } catch (error) {
+            console.info('Error al intentar agregar el locator al POM:', error);
+        }
+    });
 }
 
 function python_pom(locator) {
