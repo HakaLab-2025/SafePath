@@ -784,39 +784,22 @@ async function downloadHistorico() {
  * Modal para el icono de mas info, dirige a la web de hakalab en una nueva TAB
  */
 function mensajeHaka() {
-    getTextLeng('msn_weare_haka').then(text => {
-        getTextLeng('msn_visit').then(text2 => {
-            getTextLeng('msn_btm').then(text3 => {
-                getTextLeng('msn_faq').then(text4 => {
-                    getTextLeng('msn_terms').then(text5 => {
-                        getTextLeng('quienes').then(text6 => {
-                            getTextLeng('msg_developed_by').then(text7 => {
-                                Swal.fire({
-
-                                    //icon: 'info',
-                                    iconHtml: '<img src="IMG/LogoMini_.jpg">',
-                                    customClass: {
-                                        icon: 'no-border'
-                                    },
-                                    html:
-                                        '<p style="font-size:14px">' + text6 + '</p>' +
-                                        '<p style="font-size:13px; margin:0px">' + text2 + ', ' + '<a href="https://www.hakalab.com" style="font-size:12px" id="enlaceHakalab" target="_blank">www.hakalab.com</a></p>' +
-                                        '<p style="font-size:12px; margin:0px">' + text4 + '<a href="https://www.hakalab.com/productos/hakapath/FAQ" id="enlacehakaFAQ" target="_blank"> FAQ</a></p>' +
-                                        '<p style="font-size:12px; margin:0px"><a href="https://www.hakalab.com/productos/hakapath/terms"  id="enlaceHakalabTerms" target="_blank">' + text5 + '</a></p>' +
-                                        '<p style="font-size:12px; margin:0px">' + text7 + '</p>',
-                                    showCloseButton: false,
-                                    showCancelButton: false,
-                                    focusConfirm: false,
-                                    confirmButtonText:
-                                        '<i class="fa fa-thumbs-up"></i> ' + text3,
-                                });
-                            });
-                        });
-                    });
-                });
-            });
+    Promise.all([
+        getTextLeng('about_story_html').catch(() => ''),
+        getTextLeng('msn_btm').catch(() => 'OK')
+    ]).then(([storyHtml, confirmLabel]) => {
+        Swal.fire({
+            iconHtml: '<img src="IMG/LogoMini_.jpg">',
+            customClass: {
+                icon: 'no-border'
+            },
+            html: storyHtml || '',
+            showCloseButton: false,
+            showCancelButton: false,
+            focusConfirm: false,
+            confirmButtonText: '<i class="fa fa-thumbs-up"></i> ' + (confirmLabel || 'OK')
         });
-    })
+    });
 }
 
 

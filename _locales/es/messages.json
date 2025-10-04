@@ -32,6 +32,9 @@
   "config_save": {
     "message": "Guardar"
   },
+  "about_story_html": {
+    "message": "<h3>Sobre SafePath</h3>\n<p>SafePath es una edición ligera derivada de <a href=\"https://www.hakalab.com/hakapath\" target=\"_blank\" rel=\"noopener noreferrer\">HakaPath</a> y creada para el Baseline Hackathon. Conserva los pilares del proyecto original —captura de XPath/CSS, instantáneas del DOM y exportación POM— y suma validaciones Baseline para confirmar qué selectores resisten ejecuciones multi-navegador.</p>\n<p>Somos un equipo compacto de Haka Lab dedicado a herramientas de automatización confiables. SafePath reúne cuatro slots activos, POM listo para Python y alertas de compatibilidad en una sola ventana, ideal para demostrar cómo transformamos localizadores frágiles en activos de prueba seguros.</p>\n<p><em>Desarrollado por Felipe Farías — HakaLab.</em></p>"
+  },
   "reg_title": {
     "message": "Registro"
   },

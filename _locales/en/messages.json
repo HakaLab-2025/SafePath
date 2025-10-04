@@ -32,6 +32,9 @@
   "config_save": {
     "message": "Save"
   },
+  "about_story_html": {
+    "message": "<h3>About SafePath</h3>\n<p>SafePath is a lightweight spin-off of <a href=\"https://www.hakalab.com/hakapath\" target=\"_blank\" rel=\"noopener noreferrer\">HakaPath</a> built for the Chrome Baseline Hackathon. It keeps the core strengths of our original extension—XPath/CSS capture, DOM snapshots and POM export—while adding Baseline badges so QA teams know when a locator is ready for cross-browser runs.</p>\n<p>We are a small Haka Lab crew focused on dependable automation tooling. SafePath bundles four always-on slots, Python-ready POM output and compatibility insights in a single popup, making it easy to demo how we turn flaky locators into reliable test assets.</p>\n<p><em>Developed by Felipe Farías — HakaLab.</em></p>"
+  },
   "reg_title": {
     "message": "Record"
   },
