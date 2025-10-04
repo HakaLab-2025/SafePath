@@ -3,7 +3,7 @@
     "message": "XPath Generator - Haka Lab"
   },
   "title_result": {
-    "message": "Generated Xpaths"
+    "message": "Generated Locators"
   },
   "historical": {
     "message": "Historic"
@@ -223,5 +223,8 @@
   },
   "quienes": {
     "message": "We are a technology company that continually accompanies you in your processes, building value in your technological challenges with an excellent service from the idea to the completion of your project."
+  },
+  "title_banner": {
+    "message": "SafePath: Dual XPath/CSS with Baseline Validation"
   }
 }

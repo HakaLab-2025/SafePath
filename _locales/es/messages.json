@@ -3,7 +3,7 @@
     "message": "Generador de Xpath - Haka Lab"
   },
   "title_result": {
-    "message": "Xpaths Generados"
+    "message": "Localizadores generados"
   },
   "historical": {
     "message": "Histórico"
@@ -226,5 +226,8 @@
   },
   "quienes": {
     "message": "Somos una empresa de tecnología que te acompaña continuamente en tus procesos, construyendo valor en tus desafíos tecnológicos con un servicio de excelencia desde la idea hasta concretar tu proyecto."
+  },
+  "title_banner": {
+    "message": "SafePath: XPath/CSS Dual con validación Baseline"
   }
 }
