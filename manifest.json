@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "SafePath",
+  "name": "HakaPath Hackathon",
+  "short_name": "SafePath",
   "version": "1.0.0",
-  "description": "Permite generar Xpaths utilizando la métodologia Haka Lab para automatización de pruebas de software.",
-  "author": "Felipe Farías - https://www.hakalab.com",
-  "default_locale": "es",
+  "description": "Capture DOM elements and generate XPath & CSS locators with Baseline checks.",
+  "author": "Haka Lab - https://www.hakalab.com",
+  "default_locale": "en",
   "permissions": [
     "contextMenus",
     "activeTab",
@@ -22,6 +23,7 @@
   },
   "action": {
     "default_popup": "hakalab.html",
+    "default_title": "HakaPath Hackathon",
     "default_icon": {
       "16": "icono.png",
       "48": "icono.png",
@@ -40,5 +42,4 @@
     "48": "IMG/icon48.png",
     "128": "IMG/icon128.png"
   }
-
-  }
+}

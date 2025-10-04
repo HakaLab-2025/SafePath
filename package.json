@@ -1,7 +1,9 @@
 {
   "name": "hakapath",
+  "description": "Hackathon-ready build of the HakaPath Chrome extension.",
   "version": "1.0.0",
   "private": true,
+  "author": "Haka Lab",
   "scripts": {
     "prebuild": "rimraf dist && node scripts/extract-compat.mjs",
     "build": "rollup -c",

@@ -12,7 +12,6 @@ const copyStaticAssets = copy({
         'manifest.json',
         'background.html',
         'hakalab.html',
-        'popup.html',
         'icono.png',
         'create_pom.js',
         'baseline-client.js',

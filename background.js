@@ -185,7 +185,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.contextMenus.removeAll(function () {
   chrome.contextMenus.create({
     id: local_version,
-    title: "Obtener HakaPath",
+    title: "Get HakaPath",
     contexts: ["all"]
   });
 });
