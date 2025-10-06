@@ -1,6 +1,6 @@
-# Guía de contribución a HakaPath
+# Guía de contribución a SafePath (derivado de HakaPath)
 
-Esta guía resume cómo colaborar en HakaPath, qué se espera de cada agente y cómo mantener la trazabilidad de los cambios. Síguela antes de abrir issues o pull requests.
+Esta guía resume cómo colaborar en SafePath —la edición Baseline derivada de HakaPath—, qué se espera de cada agente y cómo mantener la trazabilidad de los cambios. Síguela antes de abrir issues o pull requests.
 
 ## Propósito del equipo
 

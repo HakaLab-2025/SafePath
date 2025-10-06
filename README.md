@@ -1,9 +1,9 @@
-# HakaPath (Hackathon Edition)
+# SafePath (Baseline Edition)
 
-> Lightweight Chrome/Edge extension that captures DOM elements and generates reliable XPath & CSS locators with quick Baseline checks.
+> SafePath is a Baseline-powered spin-off of HakaPath, purpose-built for the Chrome Baseline Hackathon to capture DOM elements and surface reliable XPath & CSS locators backed by Baseline data.
 
 ## What's Inside
-- Right-click capture flow that opens HakaPath from the context menu.
+- Right-click capture flow that opens SafePath from the context menu.
 - Four locator slots per element with hit counters and quick POM snippets.
 - Instant CSS/XPath Baseline hints powered by the datasets in `public/`.
 - Offline-first: everything runs inside the browser, nothing is sent to external services.
@@ -16,7 +16,7 @@
 1. Install dependencies (first time): `npm install`.
 2. Build the extension: `npm run build` → outputs to `dist/` (and regenerates Baseline data).
 3. Load in Chrome: open `chrome://extensions`, enable **Developer mode**, press **Load unpacked** and pick the `dist/` folder.
-4. Pin HakaPath, right-click any element, choose **Get HakaPath**, and copy the locator or generated POM snippet you need.
+4. Pin SafePath, right-click any element, choose **Get SafePath**, and copy the locator or generated POM snippet you need.
 
 ## Optional Validation
 - Baseline dataset check: `npm run verify:baseline` — confirms `public/baseline-compat.min.json` is in sync with the generated dataset.

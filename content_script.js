@@ -63,12 +63,6 @@ const SUPPORTED_LOCALES = ['es', 'en'];
 const localeMessageCache = {};
 const isExtensionPage = window.location.protocol === 'chrome-extension:';
 let currentDomSnapshot = '';
-let currentCaptureContext = {
-    domSnapshot: '',
-    sourceUrl: '',
-    tabId: null,
-    capturedAt: null,
-};
 
 async function loadLocaleMessages(locale) {
     const normalized = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
@@ -180,12 +174,15 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         }
     } else if (message.action === "setCaptureContext") {
         currentDomSnapshot = message?.payload?.domSnapshot || '';
-        currentCaptureContext = {
-            domSnapshot: currentDomSnapshot,
+        const captureMeta = {
             sourceUrl: message?.payload?.sourceUrl || '',
             tabId: typeof message?.payload?.tabId === 'number' ? message.payload.tabId : null,
             capturedAt: message?.payload?.capturedAt || null,
         };
+        if (typeof window !== 'undefined') {
+            window.SafePath = window.SafePath || {};
+            window.SafePath.lastCaptureMeta = captureMeta;
+        }
         sendResponse(1);
         return true;
     } else if (message.action === "setHistorico") {
@@ -430,7 +427,7 @@ function cargarDat(event) {
 
 async function registrarElemento(payload) {
     return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ action: "HakaPath.captureElement", payload }, function (response) {
+        chrome.runtime.sendMessage({ action: "SafePath.captureElement", payload }, function (response) {
             if (chrome.runtime.lastError) {
                 reject('Error al guardar los datos del elemento web: ' + chrome.runtime.lastError.message);
                 return;
@@ -958,13 +955,6 @@ function obtenerOConfigurarLeng(callback) {
 /**
  * Consulta cual es el idioma actual, si no lo encuntra retorna "español"
  */
-function obtenerLeng(callback) {
-    chrome.storage.local.get("lengSelect", (data) => {
-        const idioma = data.lengSelect || 'es';
-        callback(idioma);
-    });
-}
-
 /**
  * Funcion que se activa si el usuario cambia el idioma de la aplicacion desde el menu de configuraciones.
  * cambia todo el front,  los valores mapeados como data-i18n y los title.

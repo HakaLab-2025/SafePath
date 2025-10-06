@@ -1,6 +1,6 @@
 {
   "name": "hakapath",
-  "description": "Hackathon-ready build of the HakaPath Chrome extension.",
+  "description": "Hackathon-ready build of SafePath, a Baseline spin-off of HakaPath.",
   "version": "1.0.0",
   "private": true,
   "author": "Haka Lab",

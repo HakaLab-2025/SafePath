@@ -8,7 +8,7 @@ const normalizedExtensionPath = path.resolve(extensionPath);
 
 async function launchExtension() {
   // Usamos un perfil temporal para simular la primera ejecución de la extensión.
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hakapath-smoke-'));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'safepath-smoke-'));
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: false,
     args: [
@@ -24,13 +24,13 @@ async function launchExtension() {
   return { context, page, userDataDir };
 }
 
-test.describe('Smoke básico de HakaPath', () => {
+test.describe('Smoke básico de SafePath', () => {
   test('carga la extensión y muestra el popup base', async () => {
     const { context, page, userDataDir } = await launchExtension();
 
     try {
       await page.waitForLoadState('domcontentloaded');
-      await expect(page).toHaveTitle(/HakaPath/i);
+      await expect(page).toHaveTitle(/SafePath/i);
       const image = page.locator('img[src="IMG/degradado.png"]');
       await expect(image).toBeVisible();
       const naturalWidth = await image.evaluate((img: HTMLImageElement) => img.naturalWidth);
@@ -65,7 +65,7 @@ test.describe('Smoke básico de HakaPath', () => {
     async function getCapturedForTab(page: Page, tabId: number) {
       return page.evaluate((targetTabId) => {
         return new Promise<{ success: boolean; payload?: any }>((resolve, reject) => {
-          chrome.runtime.sendMessage({ action: 'HakaPath.getCapturedElement', tabId: targetTabId }, (response) => {
+          chrome.runtime.sendMessage({ action: 'SafePath.getCapturedElement', tabId: targetTabId }, (response) => {
             if (chrome.runtime.lastError) {
               reject(chrome.runtime.lastError.message);
               return;
@@ -157,7 +157,7 @@ async function getExtensionId(userDataDir: string): Promise<string> {
             if (candidatePath && path.resolve(candidatePath) === normalizedExtensionPath) {
               return id;
             }
-            if (manifestName && manifestName.toLowerCase() === 'hakapath') {
+            if (manifestName && manifestName.toLowerCase() === 'safepath') {
               return id;
             }
           }

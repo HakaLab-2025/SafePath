@@ -1,4 +1,4 @@
-# Smoke tests for HakaPath
+# Smoke tests for SafePath
 
 Este directorio contiene una suite mínima de Playwright para validar rápidamente que la extensión se carga correctamente en Chromium.
 
@@ -21,7 +21,7 @@ La prueba abre Chromium con la extensión cargada mediante un perfil temporal y 
 
 ## Resultados esperados
 
-- El título de la página es `HakaPath`.
+- El título de la página es `SafePath`.
 - La imagen `IMG/degradado.png` se renderiza correctamente.
 
 Si la prueba falla, revisa la consola del service worker y de `background.html` desde `chrome://extensions` para confirmar que la extensión se cargó sin errores.

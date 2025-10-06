@@ -1,11 +1,11 @@
-const local_version = "HakaPath_v1.1";
+const local_version = "SafePath_v1.0";
 const maxHistDefault = '10';
-const windowsName = "HakaPath";
+const windowsName = "SafePath";
 var firstOpen = 0;
 // -----------------------------------------------------------------------------
 // Estado centralizado del elemento capturado por pestaña
 // -----------------------------------------------------------------------------
-const CAPTURE_KEY_PREFIX = 'hakapath:capture:';
+const CAPTURE_KEY_PREFIX = 'safepath:capture:';
 const captureStore = chrome.storage.session ?? chrome.storage.local;
 const capturedElements = new Map();
 
@@ -185,7 +185,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.contextMenus.removeAll(function () {
   chrome.contextMenus.create({
     id: local_version,
-    title: "Get HakaPath",
+    title: "Get SafePath",
     contexts: ["all"]
   });
 });
@@ -197,7 +197,7 @@ chrome.contextMenus.onClicked.addListener(function (_info, tab) {
   // pestaña de origen donde el usuario hizo click
   const sourceTabId = tab?.id || null;
 
-  // cierra ventanas previas de HakaPath si existen
+  // cierra ventanas previas de SafePath si existen
   chrome.windows.getAll({ populate: true }, function (windows) {
     for (let i = 0; i < windows.length; i++) {
       const win = windows[i];
@@ -424,7 +424,7 @@ async function creaXpath(createdWin, sourceTabId, targetTabId) {
 // Mensajes desde content_script para guardar/eliminar en storage
 // -----------------------------------------------------------------------------
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
-  if (message.action === "HakaPath.captureElement") {
+  if (message.action === "SafePath.captureElement") {
     const tabId = sender?.tab?.id ?? message.tabId;
     if (typeof tabId !== 'number') {
       sendResponse({ success: false, error: 'TAB_ID_MISSING' });
@@ -455,7 +455,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     return true;
   }
 
-  if (message.action === "HakaPath.getCapturedElement") {
+  if (message.action === "SafePath.getCapturedElement") {
     const requestedTabId = typeof message.tabId === 'number' ? message.tabId : sender?.tab?.id;
     if (typeof requestedTabId !== 'number') {
       sendResponse({ success: false, error: 'TAB_ID_MISSING' });
